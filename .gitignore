@@ -1,0 +1,37 @@
+## Compilation
+*.o
+*.a
+*.so
+a.out
+
+## Vim
+*.sw*
+\#*#
+*~
+:*
+q
+vg
+z
+
+## CMake
+/build
+/build-*
+*.pkg.tar.zst
+compile_commands.json
+__pycache__
+
+## Clangd
+/.cache
+
+## Other
+/runner
+#.info
+
+## Project outputs
+# Executables
+/unit_tests
+# Packages (CPack)
+*.rpm
+*.deb
+_CPack_Packages/
+## End of project outputs

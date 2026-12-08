@@ -1,0 +1,72 @@
+name: Build (CI)
+
+on:
+  workflow_dispatch: # Triggered by Dispatch (CI/CD)
+
+env:
+  # Content of the project (the LIBASMATIC_PACKAGE_BIN / LIBASMATIC_PACKAGE_LIB options of the CMakeLists.txt)
+  NAME: "libasmatic"
+  PACKAGE_BIN: "OFF"
+  PACKAGE_LIB: "ON"
+
+jobs:
+  build:
+    runs-on: ${{ vars.RUNNER }}
+    defaults:
+      run:
+        shell: bash
+
+    container:
+      image: ghcr.io/tsukini22/ci:latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Check nasm
+        run: |
+          set -euo pipefail
+          # In ghcr.io/tsukini22/ci since the version adding it, installed here for an older image
+          command -v nasm > /dev/null || dnf install -y nasm
+          echo "✓ $(nasm -v)"
+
+      - name: Cache ccache
+        uses: actions/cache@v5
+        with:
+          path: /github/home/.cache/ccache
+          key: ccache-${{ runner.os }}-${{ hashFiles('**/*.asm', '**/*.cpp', '**/*.h', 'CMakeLists.txt', 'tests/CMakeLists.txt') }}
+          restore-keys: |
+            ccache-${{ runner.os }}-
+
+      - name: Build (Release)
+        run: |
+          set -e
+          cmake -S . -B build
+          cmake --build build --target release --parallel $(nproc)
+        timeout-minutes: 6
+
+      - name: Show ccache stats
+        run: ccache -s
+
+      - name: Check outputs
+        run: |
+          set -euo pipefail
+          if [ "$PACKAGE_BIN" = "ON" ]; then
+            if [ ! -x "./$NAME" ]; then
+              echo "::error title=Missing executable,file=$NAME::Executable '$NAME' not found at repo root (or not executable)"
+              exit 1
+            fi
+            echo "✓ Executable '$NAME' ok"
+          fi
+          if [ "$PACKAGE_LIB" = "ON" ]; then
+            for suffix in "" _debug _asan; do
+              library="lib${NAME#lib}${suffix}"
+              if ! compgen -G "./build/$library.*" > /dev/null; then
+                echo "::error title=Missing library,file=$library::Library '$library' not found in build/"
+                exit 1
+              fi
+              echo "✓ Library '$library' ok"
+            done
+          fi

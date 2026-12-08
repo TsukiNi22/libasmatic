@@ -1,0 +1,34 @@
+@PACKAGE_INIT@
+
+# Custom error message if the required variant isn't installed (packages lib@PACKAGE_LIB_TARGET@-db / -as / -op)
+set(_@TARGET@_package "lib@PACKAGE_LIB_TARGET@")
+if(CMAKE_BUILD_TYPE STREQUAL "Asan")
+    if(NOT EXISTS "${CMAKE_CURRENT_LIST_DIR}/@TARGET@Targets-asan.cmake")
+        message(FATAL_ERROR
+            "The Asan version of @TARGET@ is not installed.\n"
+            "Please install the package '${_@TARGET@_package}-as'.\n"
+        )
+    endif()
+
+elseif(CMAKE_BUILD_TYPE STREQUAL "Debug")
+    if(NOT EXISTS "${CMAKE_CURRENT_LIST_DIR}/@TARGET@Targets-debug.cmake")
+        message(FATAL_ERROR
+            "The Debug version of @TARGET@ is not installed.\n"
+            "Please install the package '${_@TARGET@_package}-db'.\n"
+        )
+    endif()
+
+#elseif(CMAKE_BUILD_TYPE STREQUAL "Optimized")
+else() # Default selection for noconfig
+    if(NOT EXISTS "${CMAKE_CURRENT_LIST_DIR}/@TARGET@Targets-optimized.cmake" AND NOT EXISTS "${CMAKE_CURRENT_LIST_DIR}/@TARGET@Targets-noconfig.cmake")
+        message(FATAL_ERROR
+            "The Optimized version of @TARGET@ is not installed.\n"
+            "Please install the package '${_@TARGET@_package}-op'.\n"
+        )
+    endif()
+endif()
+unset(_@TARGET@_package)
+
+# Load and check tools
+include("${CMAKE_CURRENT_LIST_DIR}/@TARGET@Targets.cmake")
+check_required_components(@TARGET@)
