@@ -1,0 +1,6 @@
+[libasmatic]
+name=libasmatic repository
+baseurl=https://tsukini22.github.io/libasmatic/fedora/$releasever/$basearch
+enabled=1
+gpgcheck=1
+gpgkey=https://tsukini22.github.io/libasmatic/RPM-GPG-KEY-tsukini
