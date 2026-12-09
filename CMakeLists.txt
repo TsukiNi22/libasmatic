@@ -50,6 +50,7 @@ endif()
 # =========================
 add_compile_options(
     $<$<COMPILE_LANGUAGE:ASM_NASM>:-w+all>
+    $<$<COMPILE_LANGUAGE:ASM_NASM>:-w-reloc> # every extern symbol is a "section-crossing relocation": expected, the linker resolves it
     $<$<COMPILE_LANGUAGE:ASM_NASM>:-w+error=label-orphan>
 )
 
@@ -57,8 +58,14 @@ add_compile_options(
 # Sources
 # =========================
 set(SRC
+    # Global
+    src/start.asm
+
     # String
-    src/string/asm_strlen.asm
+    src/string/len.asm
+
+    # Array
+    src/array/len.asm
 )
 
 add_library(${TARGET} STATIC ${SRC})
@@ -122,9 +129,12 @@ add_custom_target(package_release
 # =========================
 # Includes
 # =========================
-target_include_directories(${TARGET} PUBLIC
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+target_include_directories(${TARGET}
+    PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+    PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/include/${TARGET} # the library sources: %include "error/define.inc"
 )
 
 # =========================
@@ -163,7 +173,7 @@ if(LIBASMATIC_PACKAGE_DEV)
         COMPONENT headers
     )
 
-    # header
+    # header (.h for C / C++, .inc for the NASM users: same directory, same install, same -I)
     install(DIRECTORY include/
         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
         COMPONENT headers
