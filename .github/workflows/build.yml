@@ -36,7 +36,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: /github/home/.cache/ccache
-          key: ccache-${{ runner.os }}-${{ hashFiles('**/*.asm', '**/*.cpp', '**/*.h', 'CMakeLists.txt', 'tests/CMakeLists.txt') }}
+          key: ccache-${{ runner.os }}-${{ hashFiles('**/*.asm', '**/*.cpp', '**/*.h', '**/*.inc', 'CMakeLists.txt', 'tests/CMakeLists.txt') }}
           restore-keys: |
             ccache-${{ runner.os }}-
 
