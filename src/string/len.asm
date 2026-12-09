@@ -7,32 +7,36 @@
 ; ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
 ; ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 ;
-; Edition:
-; ##  @date 08/12/2026 by @author Tsukini
+;Edition:
+;**  08/12/2026 by Tsukini
 ;
-; File Name:
-; ##  @file asm_strlen.asm
+;File Name:
+;**  len.asm
 ;
-; File Description:
-; ##  size_t asm_strlen(const char *str): length of a C string
-; ##  (0 for a NULL pointer)
+;File Description:
+;**  strlen: length of a NULL-terminated string,
+;**  -1 (KO) when the pointer is NULL.
 ;**************************************************************;
 
-default rel ; PIC: linkable in a PIE
-
-section .note.GNU-stack noalloc noexec nowrite progbits ; no executable stack
+%include "error/define.inc"
 
 section .text
-    global asm_strlen
+    global strlen
 
-asm_strlen: ; in: rdi | out: rax
-    xor rax, rax
+strlen: ; rdi = array
+    or rax, KO
+
+    ; check for null
     test rdi, rdi
-    jz .end
+    jz .exit ; exit with error value
+
+    ; loop
     .loop:
+        inc rax ; inc i
+
+        ; check for null
         cmp byte [rdi + rax], 0
-        je .end
-        inc rax
-        jmp .loop
-    .end:
-        ret
+        jne .loop
+
+.exit:
+    ret
