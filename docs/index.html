@@ -349,7 +349,10 @@ html, body { overscroll-behavior: none; }
   <table>
     <thead><tr><th data-i18n>Function</th><th data-i18n>Registers</th><th data-i18n>Description</th></tr></thead>
     <tbody>
-      <tr><td><code>size_t asm_strlen(const char* str)</code></td><td><code>rdi</code> &rarr; <code>rax</code></td><td><span data-lang="en">Length of <code>str</code>, <code>0</code> when <code>str</code> is <code>NULL</code></span><span data-lang="fr">Longueur de <code>str</code>, <code>0</code> si <code>str</code> est <code>NULL</code></span></td></tr>
+      <tr><td><code>strlen</code></td><td><code>rdi</code> &rarr; <code>rax</code></td><td><span data-lang="en">Length of the string in <code>rdi</code>, <code>-1</code> when it is <code>NULL</code></span><span data-lang="fr">Longueur de la cha&icirc;ne dans <code>rdi</code>, <code>-1</code> si elle est <code>NULL</code></span></td></tr>
+      <tr><td><code>arraylen</code></td><td><code>rdi</code>, <code>rsi</code> &rarr; <code>rax</code></td><td><span data-lang="en">Items before the all-zero item (<code>rsi</code> = item size), <code>-1</code> on error</span><span data-lang="fr">&Eacute;l&eacute;ments avant l'&eacute;l&eacute;ment tout &agrave; z&eacute;ro (<code>rsi</code> = taille), <code>-1</code> en cas d'erreur</span></td></tr>
+      <tr><td><code>_start</code></td><td>-</td><td><span data-lang="en">Entry point: <code>main(argc, argv, envp, auxv)</code>, init / fini arrays, <code>exit_group</code></span><span data-lang="fr">Point d'entr&eacute;e : <code>main(argc, argv, envp, auxv)</code>, tableaux init / fini, <code>exit_group</code></span></td></tr>
+
     </tbody>
   </table>
 </section>
@@ -358,9 +361,11 @@ html, body { overscroll-behavior: none; }
   <h2 id="use-title"><span data-lang="en">Usage</span><span data-lang="fr">Utilisation</span></h2>
   <pre><code>find_package(libasmatic 0.2.0 CONFIG REQUIRED)
 target_link_libraries(my_target PRIVATE libasmatic::libasmatic)</code></pre>
-  <pre><code>#include &lt;libasmatic/asmatic.h&gt;
+  <pre><code>%include "libasmatic/error/define.inc"
 
-size_t len = asm_strlen("hello"); // 5</code></pre>
+    extern strlen
+    lea rdi, [rel text]
+    call strlen             ; rax = 5</code></pre>
 </section>
 </main>
 </div>

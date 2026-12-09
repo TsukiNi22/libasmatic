@@ -10,7 +10,7 @@
 > [!TIP]
 > Documentation [TsukiNi22/libasmatic](https://tsukini22.github.io/libasmatic/docs/) (v0.2.0).
 
-Static library written in NASM x86-64 (`libasmatic.a`), callable from C and C++ through `libasmatic/asmatic.h`.
+NASM x86-64 static library (`libasmatic.a`) with its own `_start` and `.inc` files.
 
 > I hope you like low-level programming. Take a deep breath if you can ._.
 
@@ -77,12 +77,21 @@ find_package(libasmatic 0.2.0 CONFIG REQUIRED)
 target_link_libraries(<target> PRIVATE libasmatic::libasmatic)
 ```
 
-> [!WARNING]
-> Every function is prefixed by `asm_` (never shadows the libc).
+```nasm
+%include "libasmatic/error/define.inc"   ; found through -I <prefix>/include
+extern strlen
+```
 
 | Include | Content |
 | ------- | ------- |
-| `libasmatic/asmatic.h` | `size_t asm_strlen(const char* str)` |
+| `libasmatic/error/define.inc` | `OK` (0), `KO` (-1) |
+| `libasmatic/system/call.inc` | `SYS_*` system call numbers |
+
+| Symbol | Registers | Result |
+| ------ | --------- | ------ |
+| `strlen` | `rdi` = string | length, `-1` for `NULL` |
+| `arraylen` | `rdi` = array, `rsi` = item size | items before the all-zero item, `-1` on error |
+| `_start` | - | calls `main(argc, argv, envp, auxv)` then `exit_group` |
 
 ## Quick Setup - 2 (Limited)
 > Setup into `/usr`
@@ -125,7 +134,7 @@ cmake --build build --target get_unregistered_files       # .asm files missing f
 | Path | Content |
 | ---- | ------- |
 | `src/<group>/*.asm` | One function per file, listed in `SRC` |
-| `include/libasmatic/asmatic.h` | C prototypes of the public functions |
+| `include/libasmatic/**/*.inc` | NASM include files, installed like headers |
 | `tests/<group>/*.cpp` | GoogleTest unit tests, mirroring `src/` |
 
 > [!IMPORTANT]
