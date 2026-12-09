@@ -35,3 +35,7 @@ __pycache__
 *.deb
 _CPack_Packages/
 ## End of project outputs
+
+# Personal files
+/main.asm
+.info
