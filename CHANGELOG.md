@@ -20,6 +20,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [pre-release] (empty)
 
+## v0.2.0 - 2026-12-09
+### Added
+- `_start`: entry point without libc (argc, argv, envp, auxv given to `main`, init / fini arrays, `exit_group`)
+- `strlen` and `arraylen` (items of any size, ended by an all-zero item), `-1` (`KO`) on error
+- Include files `libasmatic/error/define.inc` (`OK`, `KO`) and `libasmatic/system/call.inc` (system call numbers)
+
+### Removed
+- C header `libasmatic/asmatic.h` and `asm_strlen` (replaced by `strlen`)
+
+### Changed
+- NASM include folders of the library sources, workflow cache keys with the `.inc` files
+
+[v0.2.0]: https://github.com/TsukiNi22/libasmatic/releases/tag/v0.2.0
+
 ## v0.1.0 - 2026-12-08
 ### Added
 - NASM x86-64 static library `libasmatic.a` built with CMake (`ASM_NASM`), C header `libasmatic/asmatic.h`
