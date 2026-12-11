@@ -11,16 +11,32 @@
 ;**  08/12/2026 by Tsukini
 ;
 ;File Name:
-;**  define.inc
+;**  len.asm
 ;
 ;File Description:
-;**  Common return codes of the library: OK (0) and KO (-1).
+;**  strlen: length of a NULL-terminated string,
+;**  -1 (KO) when the pointer is NULL.
 ;**************************************************************;
 
-%ifndef DEFINE_INC
-    %define DEFINE_INC
+%include "exception/define.inc"
 
-OK equ 0
-KO equ -1 ; should always be at -1 (a promise), otherwise create anoter KO_* for specefic field of application
+section .text
+    global strlen
 
-%endif ; DEFINE_INC
+strlen: ; rdi = array
+    or rax, KO
+
+    ; check for null
+    test rdi, rdi
+    jz .exit ; exit with error value
+
+    ; loop
+    .loop:
+        inc rax ; inc i
+
+        ; check for null
+        cmp byte [rdi + rax], 0
+        jne .loop
+
+.exit:
+    ret

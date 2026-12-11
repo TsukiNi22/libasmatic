@@ -38,7 +38,7 @@ add_executable(${TARGET} ${SRC})
 # =========================
 # Dependencies
 # =========================
-target_link_libraries(${TARGET} PRIVATE libasmatic GTest::gtest GTest::gtest_main)
+target_link_libraries(${TARGET} PRIVATE asmatic GTest::gtest GTest::gtest_main)
 
 # =========================
 # Modes

@@ -11,53 +11,48 @@
 ;**  08/12/2026 by Tsukini
 ;
 ;File Name:
-;**  call.inc
+;**  len.asm
 ;
 ;File Description:
-;**  Linux x86-64 system call numbers (SYS_*) the library uses.
+;**  arraylen: number of items of an array ended by an all-zero
+;**  item (item size in bytes given), -1 (KO) on error.
 ;**************************************************************;
 
-%ifndef SYS_INC
-    %define SYS_INC
+%include "exception/define.inc"
 
-; syscall main value (Linux x86-64)
+section .text
+    global arraylen  ; len of simple array
 
-; file
-SYS_READ  equ 0
-SYS_WRITE equ 1
-SYS_OPEN  equ 2
-SYS_CLOSE equ 3
-SYS_LSEEK equ 8
-SYS_PIPE  equ 22
-SYS_DUP   equ 32
-SYS_DUP2  equ 33
+arraylen: ; rdi = ptr, rsi = item size
+    or rax, KO
 
-; filesystem
-SYS_GETCWD equ 79
-SYS_CHDIR  equ 80
-SYS_MKDIR  equ 83
-SYS_UNLINK equ 87
+    ; check for null
+    test rdi, rdi
+    jz .exit ; exit with error value
 
-; memory
-SYS_MMAP     equ 9
-SYS_MPROTECT equ 10
-SYS_MUNMAP   equ 11
-SYS_BRK      equ 12
+    ; check for invalid item size
+    test rsi, rsi
+    jz .exit ; exit with error value
 
-; process
-SYS_GETPID     equ 39
-SYS_FORK       equ 57
-SYS_EXECVE     equ 59
-SYS_EXIT       equ 60  ; actual thread only
-SYS_EXIT_GROUP equ 231 ; whole process
-SYS_WAIT4      equ 61
-SYS_KILL       equ 62
+    ; loop
+    xor r10, r10 ; offset = 0, only for the edge case first add to rdi (ptr)
+    .loop:
+        add rdi, r10 ; set the ptr to the next item if the check was break before the end
 
-; time
-SYS_NANOSLEEP     equ 35
-SYS_CLOCK_GETTIME equ 228
+        inc rax ; inc i
+        mov r10, rsi ; offset = item size
 
-; other
-SYS_GETRANDOM equ 318
+        ; check for null
+        .check:
+            ; if at least one is not 0
+            cmp byte [rdi], 0
+            jne .loop
 
-%endif ; SYS_INC
+            ; continue until no byte left and din't break
+            inc rdi ; inc ptr
+            dec r10 ; dec offset
+            test r10, r10
+            jnz .check
+
+.exit:
+    ret
