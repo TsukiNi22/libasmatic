@@ -3,6 +3,9 @@ set(TARGET asmatic)
 if(NOT DEFINED CMAKE_CXX_COMPILER)
     set(CMAKE_CXX_COMPILER clang++) # Unit tests only (the library is pure NASM), -DCMAKE_CXX_COMPILER wins
 endif()
+if(NOT DEFINED CMAKE_ASM_NASM_COMPILER AND EXISTS ${CMAKE_SOURCE_DIR}/bin/nasm)
+    set(CMAKE_ASM_NASM_COMPILER ${CMAKE_SOURCE_DIR}/bin/nasm) # Static nasm of the repository (bin/README.md), -DCMAKE_ASM_NASM_COMPILER wins
+endif()
 project(${TARGET} VERSION 0.5.0 LANGUAGES ASM_NASM)
 
 # =========================
