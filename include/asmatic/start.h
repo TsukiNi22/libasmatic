@@ -32,17 +32,18 @@ File Description:
 
 ASMATIC_BEGIN_C
 
-/* controlled exit points of _start (labels inside _start: they use its stack, the exit value is in rax) */
-void exit(int code) ASMATIC_NOTHROW ASMATIC_NORETURN; // jumps after main: fini array, then exit_group(rax) (code not read: same type as the libc one, else conflicting types)
-void exit0(void) ASMATIC_NOTHROW ASMATIC_NORETURN; // jumps before the init array (preinit skipped)
-void exit1(void) ASMATIC_NOTHROW ASMATIC_NORETURN; // jumps before main (preinit & init skipped)
-void exit2(void) ASMATIC_NOTHROW ASMATIC_NORETURN; // jumps after the fini array: exit_group(rdi)
+/* controlled exit points of _start (labels inside _start, never return: the next steps of _start run from the stack of the caller) */
+/* exit code: only the low byte is kept (code & 0xff), the one of main / exit, 0 before main */
+void exit(int code) ASMATIC_NOTHROW ASMATIC_NORETURN; // keeps code as the exit code, then the fini array (last to first) and exit_group
+void exit0(void) ASMATIC_NOTHROW ASMATIC_NORETURN; // jumps before the init array: init, main, fini, exit_group (preinit skipped)
+void exit1(void) ASMATIC_NOTHROW ASMATIC_NORETURN; // jumps before main: main, fini, exit_group (preinit & init skipped)
+void exit2(void) ASMATIC_NOTHROW ASMATIC_NORETURN; // jumps after the fini array: exit_group with the current exit code (fini skipped)
 
 /* globals written by _start before the init arrays */
 extern long _argc;           // number of arguments
 extern char** _argv;         // arguments, ended by NULL
-extern char** environ;       // environment, ended by NULL
-extern unsigned long* auxv;  // ELF auxiliary vector: pairs (type, value), ended by AT_NULL
+extern char** _environ;      // environment, ended by NULL
+extern unsigned long* _auxv; // ELF auxiliary vector: pairs (type, value), ended by AT_NULL
 
 ASMATIC_END_C
 

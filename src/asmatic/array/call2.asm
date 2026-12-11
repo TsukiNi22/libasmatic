@@ -22,6 +22,7 @@
 %include "system/define.inc"
 %include "system/limits.inc"
 %include "utils/define.inc"
+%include "utils/macro.inc"
 
 default rel
 
@@ -70,7 +71,7 @@ call_range2_: ; rdi = array_start, rsi = array_end, rdx = number of arguments to
     push r14
     push r15
     push rbx
-    sub rsp, STACK_SLOT_SIZE ; align
+    salign ; to cancel the future miss-align rbp push later
     mov r12, rdi ; array_start
     mov r13, rsi ; array_end
     mov r14, rdx ; args number
@@ -90,7 +91,7 @@ call_range2_: ; rdi = array_start, rsi = array_end, rdx = number of arguments to
 
     ; reserve the stack place
     sub rsp, r10
-    and rsp, -STACK_ALIGN ; align (otherwhise the argument will be off from 1 if the first arg is realigned after)
+    salignz ; align (otherwhise the argument will be off from 1 if the first arg is realigned after)
 
 .skip: ; point to skip stack alloc if not needed (the number of arguments is less or equal 6)
 
@@ -116,7 +117,7 @@ call_range2_: ; rdi = array_start, rsi = array_end, rdx = number of arguments to
     pop rbp
 
     ; get back the stored values
-    add rsp, STACK_SLOT_SIZE ; cancel align
+    usalign
     pop rbx
     pop r15
     pop r14

@@ -74,7 +74,7 @@ namespace {
     // the arguments given to preinit / init / main are the globals of _start
     void checkArgs(const char* tag, int argc, char** argv, char** envp, unsigned long* aux)
     {
-        if (argc != _argc || argv != _argv || envp != environ || aux != auxv) {
+        if (argc != _argc || argv != _argv || envp != _environ || aux != _auxv) {
             add("!args:");
             add(tag);
             add(" ");
