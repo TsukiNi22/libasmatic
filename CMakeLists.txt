@@ -67,6 +67,7 @@ set(SRC
     # Array
     src/asmatic/array/len.asm
     src/asmatic/array/call.asm
+    src/asmatic/array/call2.asm
 )
 
 add_library(${TARGET} STATIC ${SRC})
