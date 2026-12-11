@@ -21,15 +21,20 @@
 %include "system/call.inc"
 %include "system/define.inc"
 %include "utils/define.inc"
+%include "utils/macro.inc"
 
 default rel
 
 section .bss
-    global _argc, _argv, environ, auxv
-    _argc: resq 1   ; number of arguments
-    _argv: resq 1   ; char **, ended by NULL
-    environ: resq 1 ; char **, ended by NULL
-    auxv: resq 1    ; pairs (type, value), ended by AT_NULL
+    ; program arguments
+    global _argc, _argv, _environ, _auxv
+    _argc: resq 1    ; number of arguments
+    _argv: resq 1    ; char **, ended by NULL
+    _environ: resq 1 ; char **, ended by NULL
+    _auxv: resq 1    ; pairs (type, value), ended by AT_NULL
+
+    ; exit
+    _code: resb 1 ; exit code of main (always 0 before main call, a promise)
 
 section .text
     global _start ; entry point
@@ -61,6 +66,23 @@ section .text
     extern __fini_array_start
     extern __fini_array_end
 
+; store the different args in the stack to access them
+%macro _set_args_s 0
+    salignz
+    push [_auxv]    ; auxv (arg4)
+    push [_environ] ; envp (arg3)
+    push [_argv]    ; argv (arg2)
+    push [_argc]    ; argc (arg1)
+%endmacro
+
+%macro _set_args_r 0
+    salignz
+    mov rcx, [_auxv]    ; auxv (arg4)
+    mov rdx, [_environ] ; envp (arg3)
+    mov rsi, [_argv]    ; argv (arg2)
+    mov rdi, [_argc]    ; argc (arg1)
+%endmacro
+
 _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out: none (exit)
     xor ebp, ebp ; ABI (Linux, x86-64)
 
@@ -86,14 +108,19 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
     ; store them in the globals (readable by any function, even before main)
     mov [_argc], r12
     mov [_argv], r13
-    mov [environ], r14
-    mov [auxv], r15
+    mov [_environ], r14
+    mov [_auxv], r15
 
-    ; store the different args in the stack to access them
-    push r15 ; auxv (arg4)
-    push r14 ; envp (arg3)
-    push r13 ; argv (arg2)
-    push r12 ; argc (arg1)
+    ; recover r12-15 even if there should be no call before
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+
+    push rbp
+    mov rbp, rsp
+
+    _set_args_s
 
     ; exec preinit
     mov rdi, __preinit_array_start
@@ -101,45 +128,55 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
     mov rdx, 4 ; number of args
     call call_array2_
 
+    mov rsp, rbp
+    pop rbp
+
 .exit0: ; controled exit point (collable from external function)
+
+    push rbp
+    mov rbp, rsp
+
+    _set_args_s
 
     ; exec init
     mov rdi, __init_array_start
     mov rsi, __init_array_end
     mov rdx, 4 ; number of args
-    ; xstyle: ignore-next ASM-STACK-ALIGN (exit points not finished: stack of a jump from a function)
     call call_array2_
+
+    mov rsp, rbp
+    pop rbp
 
 .exit1: ; controled exit point (collable from external function)
 
-    ; main (remove the arg from the stack 2 in 1 use)
-    pop rdi ; argc
-    pop rsi ; argv
-    pop rdx ; envp
-    pop rcx ; auxv
-    ; xstyle: ignore-next ASM-STACK-ALIGN (exit points not finished: stack of a jump from a function)
+    _set_args_r
+
+    ; exec main
     call main
+
+    mov dil, al ; store the main exit value
 
 .exit: ; controled exit point (collable from external function)
 
-    push rax ; store the main exit value
-    sub rsp, STACK_SLOT_SIZE ; align on mult of STACK_ALIGN
+    mov [_code], dil ; set the exit code (based on the first arg of exit or the main return)
+
+    push rbp
+    mov rbp, rsp
+
+    _set_args_s
 
     ; exec fini
     mov rdi, __fini_array_start
     mov rsi, __fini_array_end
     call call_rarray_
 
-    add rsp, STACK_SLOT_SIZE ; cancel the alignement
-    pop rdi ; recuperate the main exit value
+    mov rsp, rbp
+    pop rbp
 
 .exit2: ; controled exit point (collable from external function)
 
-    ; recover r12-15 even if there should be no call before
-    pop r15
-    pop r14
-    pop r13
-    pop r12
+    ; recuperate the main exit value
+    movzx edi, byte [_code] ; only the 8 lower bits are used (for security reset all the other bits to 0)
 
     ; exit syscall
     mov eax, SYS_EXIT_GROUP
