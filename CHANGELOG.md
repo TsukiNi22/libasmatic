@@ -20,6 +20,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [pre-release] (empty)
 
+## v0.5.0 - 2026-12-11
+### Changed
+- **[MAJOR]** Sections of `asmatic.h` renamed `_Start`, `_String`, `_Array` (`_AsmStart`, `_AsmString`, `_AsmArray` before), undefined at the end of the header
+- **[MAJOR]** Globals of `_start` renamed `_environ`, `_auxv` (`environ`, `auxv` before)
+- `_start`, `call_array2_` / `call_rarray2_`: stack alignment written with the macros of `utils/macro.inc`
+- Docs: libasmatic is standalone, no libc, no C++ standard library, no external library
+
+### Fixed
+- `exit(code)`: the low byte of `code` is the exit code, the fini array still runs
+- `exit2`: exits with the code of `main` / `exit`, `0` before `main`
+- `exit0` / `exit1` called from any function: the next steps get `argc`, `argv`, `envp`, `auxv` again
+
+### Added
+- `utils/macro.inc`: `salign` / `usalign` (one stack slot), `salignz` (`rsp` down to a multiple of 16)
+- Unit tests of the exit points called from each step (preinit, init, main, fini) and of the exit code
+- Unit tests of the stack macros, of the sections of `asmatic.h`, compile tests (C++ standard headers after `asmatic.h`, C)
+
+[v0.5.0]: https://github.com/TsukiNi22/libasmatic/compare/v0.4.0...v0.5.0
+
 ## v0.4.0 - 2026-12-11
 ### Changed
 - Unit tests of `strlen` renamed `tests/string/len.cpp`, mirror of `src/asmatic/`
