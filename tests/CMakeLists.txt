@@ -33,12 +33,17 @@ set(SRC
     # Tools (NASM helpers: calling convention probes, constants of the .inc files)
     tools/abi.asm
     tools/constants.asm
+    tools/macro.asm
 
     # Global
     start/start.cpp
 
+    # Headers (asmatic.h)
+    headers/asmatic.cpp
+
     # Include files (.inc)
     inc/constants.cpp
+    inc/macro.cpp
 
     # String
     string/len.cpp
@@ -85,3 +90,8 @@ endif()
 
 include(GoogleTest)
 gtest_discover_tests(${TARGET})
+
+# asmatic.h with every section before the C++ standard headers, and in C: compiled only (a compile error fails the test)
+set(HEADERS_FLAGS -fsyntax-only -Wall -Wextra -Werror -I${CMAKE_SOURCE_DIR}/include -I${CMAKE_BINARY_DIR}/generated)
+add_test(NAME AsmaticH.BeforeTheStandardHeaders COMMAND ${CMAKE_CXX_COMPILER} -std=c++20 ${HEADERS_FLAGS} ${CMAKE_CURRENT_SOURCE_DIR}/headers/std.cpp)
+add_test(NAME AsmaticH.CompilesAsC COMMAND ${CMAKE_CXX_COMPILER} -x c -std=c11 ${HEADERS_FLAGS} ${CMAKE_CURRENT_SOURCE_DIR}/headers/c.c)
