@@ -8,7 +8,7 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-##  10/12/2026 by Tsukini
+##  11/12/2026 by Tsukini
 
 File Name:
 ##  @file len.h
@@ -35,7 +35,7 @@ File Description:
 ASMATIC_BEGIN_C
 
 /* string */
-size_t strlen(const char *str) ASMATIC_NOTHROW; // Error: str == NULL, returns (size_t) KO (SIZE_MAX)
+size_t strlen(const char* str) ASMATIC_NOTHROW; // Error: str == NULL, returns (size_t) KO (SIZE_MAX)
 
 ASMATIC_END_C
 
