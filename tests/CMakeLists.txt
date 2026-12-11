@@ -16,36 +16,72 @@ find_package(GTest REQUIRED) # Used for the unit tests
 # =========================
 # Warnings
 # =========================
-add_compile_options(
-    -W
-    -Wall
-    -Wextra
-    -Wpedantic
-    -Wunused-parameter
-    -Wshadow
-    -Wuninitialized
+add_compile_options( # C++ only: the NASM helpers of tests/tools keep the flags of the library
+    $<$<COMPILE_LANGUAGE:CXX>:-W>
+    $<$<COMPILE_LANGUAGE:CXX>:-Wall>
+    $<$<COMPILE_LANGUAGE:CXX>:-Wextra>
+    $<$<COMPILE_LANGUAGE:CXX>:-Wpedantic>
+    $<$<COMPILE_LANGUAGE:CXX>:-Wunused-parameter>
+    $<$<COMPILE_LANGUAGE:CXX>:-Wshadow>
+    $<$<COMPILE_LANGUAGE:CXX>:-Wuninitialized>
 )
 
 # =========================
 # Sources
 # =========================
 set(SRC
+    # Tools (NASM helpers: calling convention probes, constants of the .inc files)
+    tools/abi.asm
+    tools/constants.asm
+
+    # Global
+    start/start.cpp
+
+    # Include files (.inc)
+    inc/constants.cpp
+
     # String
-    string/asm_strlen.cpp
+    string/len.cpp
+
+    # Array
+    array/len.cpp
+    array/call.cpp
+    array/call2.cpp
 )
 add_executable(${TARGET} ${SRC})
+
+# Program started by the _start of libasmatic (no libc, static, non-PIE), run by start/start.cpp
+add_executable(start_program start/program.cpp)
+set_target_properties(start_program PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR} # not at the root, only used by the tests
+    POSITION_INDEPENDENT_CODE OFF
+)
+target_compile_options(start_program PRIVATE
+    -ffreestanding -fno-exceptions -fno-rtti -fno-stack-protector -fno-builtin -fno-pie
+    -fno-omit-frame-pointer -O0 -Wno-main
+)
+target_link_options(start_program PRIVATE -nostdlib -nostartfiles -static)
 
 # =========================
 # Dependencies
 # =========================
 target_link_libraries(${TARGET} PRIVATE asmatic GTest::gtest GTest::gtest_main)
+target_link_libraries(start_program PRIVATE asmatic)
+target_include_directories(${TARGET} PRIVATE ${CMAKE_SOURCE_DIR}/include/asmatic-asm) # tools/constants.asm: %include "utils/limits.inc"
+target_compile_definitions(${TARGET} PRIVATE TESTS_START_PROGRAM="$<TARGET_FILE:start_program>")
+add_dependencies(${TARGET} start_program)
 
 # =========================
 # Modes
 # =========================
-target_compile_options(${TARGET} PRIVATE -g -ggdb3)
-target_compile_options(${TARGET} PRIVATE $<$<CONFIG:Asan>:-fsanitize=address -fno-omit-frame-pointer>)
+target_compile_options(${TARGET} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-g -ggdb3 -fno-builtin-strlen>) # the asm strlen must be called (no folding of the compiler)
+target_compile_options(${TARGET} PRIVATE $<$<AND:$<CONFIG:Asan>,$<COMPILE_LANGUAGE:CXX>>:-fsanitize=address -fno-omit-frame-pointer>)
 target_link_options(${TARGET} PRIVATE $<$<CONFIG:Asan>:-fsanitize=address>)
+if(CMAKE_BUILD_TYPE STREQUAL "Asan")
+    # The ASan runtime defines a weak strlen (interceptor): the one of libasmatic.a would never be pulled from the archive,
+    # its object is linked directly instead (a strong symbol wins over the interceptor)
+    target_sources(${TARGET} PRIVATE ${CMAKE_SOURCE_DIR}/src/asmatic/string/len.asm)
+endif()
 
 include(GoogleTest)
 gtest_discover_tests(${TARGET})
