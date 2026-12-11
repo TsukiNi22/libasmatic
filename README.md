@@ -11,6 +11,7 @@
 > Documentation [TsukiNi22/libasmatic](https://tsukini22.github.io/libasmatic/docs/) (v0.4.0).
 
 NASM x86-64 static library (`libasmatic.a`) with its own `_start` and `.inc` files.
+Standalone by design: no libc, no C++ standard library, no external library at all.
 
 > I hope you like low-level programming. Take a deep breath if you can ._.
 
@@ -83,13 +84,13 @@ extern strlen
 ```
 
 ```c
-#define _AsmString                                // optional: one section only (nothing defined = everything)
+#define _String                                   // optional: one section only (nothing defined = everything)
 #include <asmatic.h>                              // C and C++, functions with C linkage
 ```
 
 | Include | Content |
 | ------- | ------- |
-| `asmatic.h` | Sections `_AsmString`, `_AsmArray`, `_AsmStart` (all by default) |
+| `asmatic.h` | Sections `_Start`, `_String`, `_Array` (all by default) |
 | `asmatic-asm/exception/define.inc` | `OK` (0), `KO` (-1) |
 | `asmatic-asm/system/call.inc` | `SYS_*` system call numbers |
 | `asmatic-asm/system/define.inc` | `PAGE_SIZE`, `STACK_ALIGN`, `STACK_SLOT_SIZE`, `STDIN_FILENO`-`STDERR_FILENO` |
@@ -97,6 +98,7 @@ extern strlen
 | `asmatic-asm/utils/define.inc` | `*_SIZE`, masks, `NULL`, `TRUE` / `FALSE`, `EOF`, `ASCII_*` |
 | `asmatic-asm/utils/limits.inc` | `INTn_MIN`, `INTn_MAX`, `UINTn_MAX` (8, 16, 32, 64 bits) |
 | `asmatic-asm/utils/enum.inc` | `enum_new` / `enum`: auto-incremented constants |
+| `asmatic-asm/utils/macro.inc` | `salign` / `usalign` (8 bytes), `salignz` (16-aligned `rsp`) |
 
 | Symbol | Registers | Result |
 | ------ | --------- | ------ |
@@ -106,8 +108,9 @@ extern strlen
 | `call_array_`, `call_rarray_` | `rdi` = start, `rsi` = end | same on the range `[start, end)` (init / fini arrays) |
 | `call_array2_`, `call_rarray2_` | + `rdx` = n | same, with `n` stack arguments per call |
 | `_start` | - | preinit / init arrays, `main(argc, argv, envp, auxv)`, fini array (reversed), `exit_group` |
-| `exit0`, `exit1`, `exit`, `exit2` | - | jump before init / main / fini, after fini |
-| `environ`, `auxv`, `_argc`, `_argv` | - | globals set by `_start` before the init arrays |
+| `exit` | `rdi` = code (low byte kept) | fini array, then `exit_group(code)` |
+| `exit0`, `exit1`, `exit2` | - | from any function: before init / main, after fini |
+| `_argc`, `_argv`, `_environ`, `_auxv` | - | globals set by `_start` before the init arrays |
 
 > [!IMPORTANT]
 > `_start` replaces the one of the libc: link with `-nostartfiles` (gcc keeps `crt1.o`'s otherwise, silently).
@@ -157,7 +160,8 @@ cmake --build build --target get_unregistered_files       # .asm files missing f
 | `include/asmatic-asm/**/*.inc` | NASM include files, installed like headers |
 | `include/asmatic/**/*.h` | C / C++ headers, one per source file |
 | `tests/<group>/*.cpp` | GoogleTest unit tests, mirroring `src/asmatic/` |
-| `tests/inc/`, `tests/tools/` | `.inc` constants tests, NASM test helpers |
+| `tests/inc/`, `tests/tools/` | `.inc` tests, NASM test helpers |
+| `tests/headers/` | `asmatic.h` sections, compile tests (C++ standard headers, C) |
 
 > [!IMPORTANT]
 > Each `.asm` file keeps `default rel` (rip-relative: usable in a PIE). An address of a label goes through `lea reg, [label]`, never `mov reg, label`.
@@ -174,11 +178,12 @@ cmake --build build --parallel $(nproc)                   # ./unit_tests at the 
 | ------ | --- |
 | `strlen`, `arraylen` | Reference loop, alignments, page guard, errors |
 | `call_*array*` | Order, sizes, arguments (n = 0-12), ABI |
-| `_start` | Program without libc, run: arrays, arguments, globals |
-| `.inc` files | Constants compared to the libc / kernel headers |
+| `_start` | Program without libc: arrays, arguments, globals, exits |
+| `.inc` files | Constants vs libc / kernel headers, stack macros |
+| `asmatic.h` | Sections, standard headers after it, C mode |
 
 > [!NOTE]
-> The exit points of `_start` and the exception part are not tested yet. With `-DCMAKE_BUILD_TYPE=Asan`, the `strlen` object is linked directly in `unit_tests` (the ASan runtime defines its own `strlen`).
+> The exception part is not tested yet. With `-DCMAKE_BUILD_TYPE=Asan`, the `strlen` object is linked directly in `unit_tests` (the ASan runtime defines its own `strlen`).
 
 ## Pre-commit hook
 

@@ -337,6 +337,7 @@ html, body { overscroll-behavior: none; }
 <header>
   <div class="page-eyebrow" data-i18n>Technical documentation</div>
   <h1><span data-lang="en">libasmatic reference</span><span data-lang="fr">Référence de libasmatic</span></h1>
+  <p class="lead"><span data-lang="en">Standalone by design: no libc, no C++ standard library, no external library at all.</span><span data-lang="fr">Autonome par conception : ni libc, ni bibliothèque standard C++, aucune bibliothèque externe.</span></p>
 </header>
 
 <section aria-labelledby="abi-title">
@@ -355,8 +356,9 @@ html, body { overscroll-behavior: none; }
       <tr><td><code>call_array_</code>, <code>call_rarray_</code></td><td><code>rdi</code>, <code>rsi</code> &rarr; <code>rax</code></td><td><span data-lang="en">Same on the range between <code>rdi</code> (start) and <code>rsi</code> (end, excluded): the init / fini arrays of the ELF</span><span data-lang="fr">Pareil sur l'intervalle entre <code>rdi</code> (d&eacute;but) et <code>rsi</code> (fin, exclue) : les tableaux init / fini de l'ELF</span></td></tr>
       <tr><td><code>call_array2_</code>, <code>call_rarray2_</code></td><td><code>rdi</code>, <code>rsi</code>, <code>rdx</code> &rarr; <code>rax</code></td><td><span data-lang="en">Same, each call gets the <code>rdx</code> qwords pushed on the stack by the caller (in <code>rdi</code>-<code>r9</code>, then on the stack); NASM only</span><span data-lang="fr">Pareil, chaque appel re&ccedil;oit les <code>rdx</code> qwords empil&eacute;s par l'appelant (dans <code>rdi</code>-<code>r9</code>, puis sur la pile) ; NASM uniquement</span></td></tr>
       <tr><td><code>_start</code></td><td>-</td><td><span data-lang="en">Entry point: preinit / init arrays, <code>main(argc, argv, envp, auxv)</code>, fini array (reversed), <code>exit_group</code></span><span data-lang="fr">Point d'entr&eacute;e : tableaux preinit / init, <code>main(argc, argv, envp, auxv)</code>, tableau fini (&agrave; l'envers), <code>exit_group</code></span></td></tr>
-      <tr><td><code>exit0</code>, <code>exit1</code>, <code>exit</code>, <code>exit2</code></td><td>-</td><td><span data-lang="en">Labels of <code>_start</code>: jump before init, before main, before fini, after fini</span><span data-lang="fr">Labels de <code>_start</code> : saut avant init, avant main, avant fini, apr&egrave;s fini</span></td></tr>
-      <tr><td><code>environ</code>, <code>auxv</code>, <code>_argc</code>, <code>_argv</code></td><td>-</td><td><span data-lang="en">Globals set by <code>_start</code> before the init arrays</span><span data-lang="fr">Globales &eacute;crites par <code>_start</code> avant les tableaux init</span></td></tr>
+      <tr><td><code>exit</code></td><td><code>rdi</code></td><td><span data-lang="en">Keeps the low byte of <code>rdi</code> as the exit code, then the fini array and <code>exit_group</code></span><span data-lang="fr">Garde l'octet bas de <code>rdi</code> comme code de sortie, puis le tableau fini et <code>exit_group</code></span></td></tr>
+      <tr><td><code>exit0</code>, <code>exit1</code>, <code>exit2</code></td><td>-</td><td><span data-lang="en">Labels of <code>_start</code>, callable from any function: jump before init, before main, after fini (exit code of main / <code>exit</code>, 0 before main)</span><span data-lang="fr">Labels de <code>_start</code>, appelables depuis toute fonction : saut avant init, avant main, apr&egrave;s fini (code de main / <code>exit</code>, 0 avant main)</span></td></tr>
+      <tr><td><code>_argc</code>, <code>_argv</code>, <code>_environ</code>, <code>_auxv</code></td><td>-</td><td><span data-lang="en">Globals set by <code>_start</code> before the init arrays</span><span data-lang="fr">Globales &eacute;crites par <code>_start</code> avant les tableaux init</span></td></tr>
     </tbody>
   </table>
 </section>
@@ -366,7 +368,7 @@ html, body { overscroll-behavior: none; }
   <table>
     <thead><tr><th data-i18n>File</th><th data-i18n>Content</th></tr></thead>
     <tbody>
-      <tr><td><code>asmatic.h</code></td><td><span data-lang="en">C / C++ prototypes, sections <code>_AsmString</code>, <code>_AsmArray</code>, <code>_AsmStart</code> (nothing defined = everything), <code>asmatic/version.h</code></span><span data-lang="fr">Prototypes C / C++, sections <code>_AsmString</code>, <code>_AsmArray</code>, <code>_AsmStart</code> (rien de d&eacute;fini = tout), <code>asmatic/version.h</code></span></td></tr>
+      <tr><td><code>asmatic.h</code></td><td><span data-lang="en">C / C++ prototypes, sections <code>_Start</code>, <code>_String</code>, <code>_Array</code> (nothing defined = everything), <code>asmatic/version.h</code></span><span data-lang="fr">Prototypes C / C++, sections <code>_Start</code>, <code>_String</code>, <code>_Array</code> (rien de d&eacute;fini = tout), <code>asmatic/version.h</code></span></td></tr>
       <tr><td><code>asmatic-asm/exception/define.inc</code></td><td><code>OK</code> (0), <code>KO</code> (-1)</td></tr>
       <tr><td><code>asmatic-asm/system/call.inc</code></td><td><span data-lang="en"><code>SYS_*</code> system call numbers</span><span data-lang="fr">Num&eacute;ros d'appels syst&egrave;me <code>SYS_*</code></span></td></tr>
       <tr><td><code>asmatic-asm/system/define.inc</code></td><td><code>PAGE_SIZE</code>, <code>STACK_ALIGN</code>, <code>STACK_SLOT_SIZE</code>, <code>STDIN_FILENO</code>-<code>STDERR_FILENO</code></td></tr>
@@ -374,6 +376,7 @@ html, body { overscroll-behavior: none; }
       <tr><td><code>asmatic-asm/utils/define.inc</code></td><td><span data-lang="en"><code>*_SIZE</code>, sign bits and masks, <code>NULL</code>, <code>TRUE</code> / <code>FALSE</code>, <code>EOF</code>, <code>ASCII_*</code> control characters</span><span data-lang="fr"><code>*_SIZE</code>, bits de signe et masques, <code>NULL</code>, <code>TRUE</code> / <code>FALSE</code>, <code>EOF</code>, caract&egrave;res de contr&ocirc;le <code>ASCII_*</code></span></td></tr>
       <tr><td><code>asmatic-asm/utils/limits.inc</code></td><td><code>INTn_MIN</code>, <code>INTn_MAX</code>, <code>UINTn_MAX</code> (8, 16, 32, 64 bits)</td></tr>
       <tr><td><code>asmatic-asm/utils/enum.inc</code></td><td><span data-lang="en"><code>enum_new</code> / <code>enum</code> macros: named constants with an auto-incremented value</span><span data-lang="fr">Macros <code>enum_new</code> / <code>enum</code> : constantes nomm&eacute;es &agrave; valeur auto-incr&eacute;ment&eacute;e</span></td></tr>
+      <tr><td><code>asmatic-asm/utils/macro.inc</code></td><td><span data-lang="en"><code>salign</code> / <code>usalign</code>: one stack slot taken / given back, <code>salignz</code>: <code>rsp</code> down to a multiple of 16</span><span data-lang="fr"><code>salign</code> / <code>usalign</code> : un emplacement de pile pris / rendu, <code>salignz</code> : <code>rsp</code> descendu au multiple de 16</span></td></tr>
     </tbody>
   </table>
 </section>
@@ -387,7 +390,7 @@ target_link_libraries(my_target PRIVATE asmatic::asmatic)</code></pre>
     extern strlen
     lea rdi, [rel text]
     call strlen             ; rax = 5</code></pre>
-  <pre><code>#define _AsmString         // optional: one section only (nothing defined = everything)
+  <pre><code>#define _String            // optional: one section only (nothing defined = everything)
 #include &lt;asmatic.h&gt;       // C and C++
 
 size_t len = strlen("hello"); // 5</code></pre>
