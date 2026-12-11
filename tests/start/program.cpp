@@ -23,8 +23,8 @@ File Description:
 // xstyle: ignore-file CPP-THIS (_argc / _argv are the globals of _start, not members)
 // xstyle: ignore-file CPP-BRACE-OWN-LINE (functions: brace on its own line, like the other tests)
 
-#define _AsmStart
-#define _AsmString
+#define _Start
+#define _String
 #include <asmatic.h>
 
 /* Helpers */

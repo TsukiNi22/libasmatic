@@ -8,14 +8,14 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-##  10/12/2026 by Tsukini
+##  11/12/2026 by Tsukini
 
 File Name:
 ##  @file asmatic.h
 
 File Description:
 ##  Main include for every part of the libasmatic (C & C++ compatible)
-##  Sections selected with a define before the include (_AsmString, _AsmArray, _AsmStart),
+##  Sections selected with a define before the include (_Start, _String, _Array),
 ##  nothing defined: everything is included
 \**************************************************************/
 
@@ -31,7 +31,8 @@ File Description:
 #endif
 
 /*
- * Section names start with _Asm: _String / _Array are template parameters of the std (a define with that name breaks <string>)
+ * _String and _Array are also names of libstdc++ (<string>, <valarray>...): the section defines are removed at the end of this header,
+ * the standard headers included after it still compile (a section define written before a standard header still breaks it)
 */
 
 // Only if the redirection from ../asmatic.h was skipped
@@ -49,15 +50,15 @@ File Description:
 /* DEFINE */
 
 /* default: if nothing is defined - include everything */ // (a section = one define)
-#if !defined(_AsmString) && !defined(_AsmArray) && !defined(_AsmStart) && !defined(_Asmatic)
+#if !defined(_Start) && !defined(_String) && !defined(_Array) && !defined(_Asmatic)
     #define _Asmatic
 #endif
 
 /* Activate all the sections */ // (_Asmatic = every section)
 #ifdef _Asmatic
-    #define _AsmString
-    #define _AsmArray
-    #define _AsmStart
+    #define _Start
+    #define _String
+    #define _Array
 #endif
 
 //----------------------------------------------------------------//
@@ -66,22 +67,31 @@ File Description:
 /* Common macros (extern "C", return codes) */
 #include "define.h" // ASMATIC_BEGIN_C, ASMATIC_END_C, ASMATIC_NOTHROW, ASMATIC_NORETURN, ASMATIC_OK, ASMATIC_KO, OK, KO
 
+/* Start */
+#ifdef _Start
+    // -> Exit points and globals of _start (the environment, the auxiliary vector...)
+    #include "start.h" // exit, exit0, exit1, exit2, _argc, _argv, _environ, _auxv
+#endif
+
 /* String */
-#ifdef _AsmString
+#ifdef _String
     // -> Length of a NULL-terminated string
     #include "string/len.h" // strlen
 #endif
 
 /* Array */
-#ifdef _AsmArray
+#ifdef _Array
     // -> Length of an array ended by a zero item, call of an array of functions (init / fini arrays), in order or reversed
     #include "array/call2.h" // call_array2_, call_rarray2_ (asm only)
     #include "array/call.h"  // call_array, call_rarray, call_array_, call_rarray_
     #include "array/len.h"   // arraylen
 #endif
 
-/* Start */
-#ifdef _AsmStart
-    // -> Exit points and globals of _start (the environment, the auxiliary vector...)
-    #include "start.h" // exit, exit0, exit1, exit2, _argc, _argv, environ, auxv
-#endif
+//----------------------------------------------------------------//
+/* UNDEF */
+
+/* The section defines stop here: _String and _Array are also names of libstdc++ (<string>, <iostream>, <valarray>...) */
+#undef _Start
+#undef _String
+#undef _Array
+#undef _Asmatic
