@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-set(TARGET libasmatic)
+set(TARGET asmatic)
 if(NOT DEFINED CMAKE_CXX_COMPILER)
     set(CMAKE_CXX_COMPILER clang++) # Unit tests only (the library is pure NASM), -DCMAKE_CXX_COMPILER wins
 endif()
@@ -59,13 +59,13 @@ add_compile_options(
 # =========================
 set(SRC
     # Global
-    src/start.asm
+    src/asmatic/start.asm
 
     # String
-    src/string/len.asm
+    src/asmatic/string/len.asm
 
     # Array
-    src/array/len.asm
+    src/asmatic/array/len.asm
 )
 
 add_library(${TARGET} STATIC ${SRC})
@@ -134,7 +134,7 @@ target_include_directories(${TARGET}
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
     PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/include/${TARGET} # the library sources: %include "error/define.inc"
+        ${CMAKE_CURRENT_SOURCE_DIR}/include/${TARGET}-asm # the library sources: %include "exception/define.inc"
 )
 
 # =========================
@@ -142,7 +142,7 @@ target_include_directories(${TARGET}
 # =========================
 set_target_properties(${TARGET} PROPERTIES
     OUTPUT_NAME "${LIB_NAME}$<$<CONFIG:Debug>:_debug>$<$<CONFIG:Asan>:_asan>"
-    EXPORT_NAME ${TARGET} # find_package(libasmatic): libasmatic::libasmatic
+    EXPORT_NAME ${TARGET} # find_package(asmatic): asmatic::asmatic
 )
 
 # NASM is not instrumented by AddressSanitizer: Asan = Debug symbols, for the programs built with -fsanitize=address
@@ -158,7 +158,7 @@ target_compile_options(${TARGET} PRIVATE
 if(NOT LIBASMATIC_PACKAGE)
 include(CMakePackageConfigHelpers)
 
-# Library (component lib) and its export (component headers: find_package(libasmatic CONFIG REQUIRED))
+# Library (component lib) and its export (component headers: find_package(asmatic CONFIG REQUIRED))
 install(TARGETS ${TARGET}
     EXPORT ${TARGET}Targets
     ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT lib
@@ -180,7 +180,7 @@ if(LIBASMATIC_PACKAGE_DEV)
         PATTERN "*.in" EXCLUDE
     )
 
-    # CMake setup for find_package(libasmatic CONFIG REQUIRED)
+    # CMake setup for find_package(asmatic CONFIG REQUIRED)
     set(CONFIG_INSTALL_DIR
         ${CMAKE_INSTALL_LIBDIR}/cmake/${TARGET}
     )
