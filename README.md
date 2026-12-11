@@ -8,7 +8,7 @@
 </p>
 
 > [!TIP]
-> Documentation [TsukiNi22/libasmatic](https://tsukini22.github.io/libasmatic/docs/) (v0.2.0).
+> Documentation [TsukiNi22/libasmatic](https://tsukini22.github.io/libasmatic/docs/) (v0.3.0).
 
 NASM x86-64 static library (`libasmatic.a`) with its own `_start` and `.inc` files.
 
@@ -73,25 +73,45 @@ sudo cmake --build $BUILD_DIR --target install_release --parallel $(nproc) # Deb
 
 ### Include
 ```cmake
-find_package(libasmatic 0.2.0 CONFIG REQUIRED)
-target_link_libraries(<target> PRIVATE libasmatic::libasmatic)
+find_package(asmatic 0.3.0 CONFIG REQUIRED)
+target_link_libraries(<target> PRIVATE asmatic::asmatic)
 ```
 
 ```nasm
-%include "libasmatic/error/define.inc"   ; found through -I <prefix>/include
+%include "asmatic-asm/utils/define.inc"   ; found through -I <prefix>/include
 extern strlen
+```
+
+```c
+#define _AsmString                                // optional: one section only (nothing defined = everything)
+#include <asmatic.h>                              // C and C++, functions with C linkage
 ```
 
 | Include | Content |
 | ------- | ------- |
-| `libasmatic/error/define.inc` | `OK` (0), `KO` (-1) |
-| `libasmatic/system/call.inc` | `SYS_*` system call numbers |
+| `asmatic.h` | Sections `_AsmString`, `_AsmArray`, `_AsmStart` (all by default) |
+| `asmatic-asm/exception/define.inc` | `OK` (0), `KO` (-1) |
+| `asmatic-asm/system/call.inc` | `SYS_*` system call numbers |
+| `asmatic-asm/system/define.inc` | `PAGE_SIZE`, `STACK_ALIGN`, `STACK_SLOT_SIZE`, `STDIN_FILENO`-`STDERR_FILENO` |
+| `asmatic-asm/system/limits.inc` | `PATH_MAX`, `NAME_MAX`, `PIPE_BUF`, `IOV_MAX`, `REG_ARGS_MAX` |
+| `asmatic-asm/utils/define.inc` | `*_SIZE`, masks, `NULL`, `TRUE` / `FALSE`, `EOF`, `ASCII_*` |
+| `asmatic-asm/utils/limits.inc` | `INTn_MIN`, `INTn_MAX`, `UINTn_MAX` (8, 16, 32, 64 bits) |
+| `asmatic-asm/utils/enum.inc` | `enum_new` / `enum`: auto-incremented constants |
 
 | Symbol | Registers | Result |
 | ------ | --------- | ------ |
-| `strlen` | `rdi` = string | length, `-1` for `NULL` |
+| `strlen` | `rdi` = string | length, `-1` (`SIZE_MAX`) for `NULL` |
 | `arraylen` | `rdi` = array, `rsi` = item size | items before the all-zero item, `-1` on error |
-| `_start` | - | calls `main(argc, argv, envp, auxv)` then `exit_group` |
+| `call_array`, `call_rarray` | `rdi` = array ended by `NULL` | calls each pointer, in order / reversed |
+| `call_array_`, `call_rarray_` | `rdi` = start, `rsi` = end | same on the range `[start, end)` (init / fini arrays) |
+| `call_array2_`, `call_rarray2_` | + `rdx` = n | same, with `n` stack arguments per call |
+| `_start` | - | preinit / init arrays, `main(argc, argv, envp, auxv)`, fini array (reversed), `exit_group` |
+| `exit0`, `exit1`, `exit`, `exit2` | - | jump before init / main / fini, after fini |
+| `environ`, `auxv`, `_argc`, `_argv` | - | globals set by `_start` before the init arrays |
+
+> [!IMPORTANT]
+> `_start` replaces the one of the libc: link with `-nostartfiles` (gcc keeps `crt1.o`'s otherwise, silently).
+> Without a dynamic loader the program must not be a PIE (nothing relocates the init arrays).
 
 ## Quick Setup - 2 (Limited)
 > Setup into `/usr`
@@ -133,12 +153,14 @@ cmake --build build --target get_unregistered_files       # .asm files missing f
 
 | Path | Content |
 | ---- | ------- |
-| `src/<group>/*.asm` | One function per file, listed in `SRC` |
-| `include/libasmatic/**/*.inc` | NASM include files, installed like headers |
-| `tests/<group>/*.cpp` | GoogleTest unit tests, mirroring `src/` |
+| `src/asmatic/<group>/*.asm` | One function family per file, in `SRC` |
+| `include/asmatic-asm/**/*.inc` | NASM include files, installed like headers |
+| `include/asmatic/**/*.h` | C / C++ headers, one per source file |
+| `tests/<group>/*.cpp` | GoogleTest unit tests, mirroring `src/asmatic/` |
+| `tests/inc/`, `tests/tools/` | `.inc` constants tests, NASM test helpers |
 
 > [!IMPORTANT]
-> Each `.asm` file keeps `default rel` and the `.note.GNU-stack` section (PIC, no executable stack).
+> Each `.asm` file keeps `default rel` (rip-relative: usable in a PIE). An address of a label goes through `lea reg, [label]`, never `mov reg, label`.
 
 ## Unit tests
 
@@ -147,6 +169,16 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTS=ON
 cmake --build build --parallel $(nproc)                   # ./unit_tests at the root
 (cd build && ctest --output-on-failure)
 ```
+
+| Tested | How |
+| ------ | --- |
+| `strlen`, `arraylen` | Reference loop, alignments, page guard, errors |
+| `call_*array*` | Order, sizes, arguments (n = 0-12), ABI |
+| `_start` | Program without libc, run: arrays, arguments, globals |
+| `.inc` files | Constants compared to the libc / kernel headers |
+
+> [!NOTE]
+> The exit points of `_start` and the exception part are not tested yet. With `-DCMAKE_BUILD_TYPE=Asan`, the `strlen` object is linked directly in `unit_tests` (the ASan runtime defines its own `strlen`).
 
 ## Pre-commit hook
 
