@@ -337,7 +337,7 @@ html, body { overscroll-behavior: none; }
 <header>
   <div class="page-eyebrow" data-i18n>Technical documentation</div>
   <h1><span data-lang="en">libasmatic reference</span><span data-lang="fr">Référence de libasmatic</span></h1>
-  <p class="lead"><span data-lang="en">Standalone by design: no libc, no C++ standard library, no external library at all.</span><span data-lang="fr">Autonome par conception : ni libc, ni bibliothèque standard C++, aucune bibliothèque externe.</span></p>
+  <p class="lead"><span data-lang="en">Standalone by design: no libc, no external library, not even a system <code>.so</code>. The static <code>nasm</code> 3.02 and <code>ld</code> 2.46.1 are in <code>bin/</code> (frozen 2026-12-12): an x86-64 CPU and a Linux kernel are enough.</span><span data-lang="fr">Autonome par conception : ni libc, ni bibliothèque externe, pas même un <code>.so</code> du système. <code>nasm</code> 3.02 et <code>ld</code> 2.46.1 statiques sont dans <code>bin/</code> (figés le 2026-12-12) : un CPU x86-64 et un noyau Linux suffisent.</span></p>
 </header>
 
 <section aria-labelledby="abi-title">
