@@ -36,6 +36,25 @@ Priority: optional
 Homepage: https://github.com/TsukiNi22/libasmatic
 Description: Project libasmatic (global)
 
+Package: libasmatic
+Version: 0.5.0-1
+Architecture: amd64
+Maintainer: TsukiNi22
+Installed-Size: 4
+Depends: libasmatic-op (>= 0.5.0)
+Conflicts: libasmatic-pre
+Breaks: libasmatic-pre
+Replaces: libasmatic-pre (<= 0.5.0)
+Filename: pool/main/libasmatic-0.5.0-Linux.deb
+Size: 616
+MD5sum: 200a1e35ee101cb85aceb4d9b0863bcc
+SHA1: 7611b8d5ab6b685c4d7305e77a019300941ba942
+SHA256: bc155d1fbe9883d87d80db11c69c848e106ce00d5a1c5189b76bbf7aa7139944
+Section: devel
+Priority: optional
+Homepage: https://github.com/TsukiNi22/libasmatic
+Description: Project libasmatic (global)
+
 Package: libasmatic-as
 Version: 0.1.0-1
 Architecture: amd64
@@ -69,6 +88,25 @@ Size: 4870
 MD5sum: 9327a21a4593daa5c67cdce02d3dcd72
 SHA1: 92b1a1602beaf2e167180ee2db58971b740ac29a
 SHA256: 17a696b8a85dd238cfca0b75149118b1ba30517481ac1831dd504bd946afa77d
+Section: devel
+Priority: optional
+Homepage: https://github.com/TsukiNi22/libasmatic
+Description: Project libasmatic (asan)
+
+Package: libasmatic-as
+Version: 0.5.0-1
+Architecture: amd64
+Maintainer: TsukiNi22
+Installed-Size: 30
+Depends: libasmatic-dev (>= 0.5.0), libasmatic-dev-as (>= 0.5.0)
+Conflicts: libasmatic-as-pre
+Breaks: libasmatic-as-pre
+Replaces: libasmatic-as-pre (<= 0.5.0)
+Filename: pool/main/libasmatic-as-0.5.0-Linux-lib.deb
+Size: 5134
+MD5sum: df65d315b65b338bf170f1f9c0b2b9d1
+SHA1: f6f9fc4c0c040b26f824aa4678f062235094f040
+SHA256: d8eea8f9d167c073189d6dc7a3e479b82658ef60dc9723c8631a9349a2dc8a80
 Section: devel
 Priority: optional
 Homepage: https://github.com/TsukiNi22/libasmatic
@@ -114,6 +152,26 @@ Priority: optional
 Homepage: https://github.com/TsukiNi22/libasmatic
 Description: Project libasmatic (debug)
 
+Package: libasmatic-db
+Version: 0.5.0-1
+Architecture: amd64
+Maintainer: TsukiNi22
+Installed-Size: 30
+Depends: libasmatic-dev (>= 0.5.0), libasmatic-dev-db (>= 0.5.0)
+Suggests: gdb
+Conflicts: libasmatic-db-pre
+Breaks: libasmatic-db-pre
+Replaces: libasmatic-db-pre (<= 0.5.0)
+Filename: pool/main/libasmatic-db-0.5.0-Linux-lib.deb
+Size: 5144
+MD5sum: a676a21a3c1c2dfb19d36262f6092e94
+SHA1: b7cdb425e3f6403e5b7124e315bf4bb511fa4849
+SHA256: ea10f9af83616fa24177449bb4b2f203cafc0c68e453f39f44c03bb5887cd3a0
+Section: devel
+Priority: optional
+Homepage: https://github.com/TsukiNi22/libasmatic
+Description: Project libasmatic (debug)
+
 Package: libasmatic-dev
 Version: 0.1.0-1
 Architecture: amd64
@@ -145,6 +203,24 @@ Size: 11602
 MD5sum: 778a9007451b81587148b1a78557afaa
 SHA1: 6d91897cdd627640de552feb914e9a8750bedc7a
 SHA256: fa2def79444c30a9b6b7357c021b9aed0497dfd1e60867f8f4e291ec791a60e2
+Section: devel
+Priority: optional
+Homepage: https://github.com/TsukiNi22/libasmatic
+Description: Project libasmatic (headers/cmake)
+
+Package: libasmatic-dev
+Version: 0.5.0-1
+Architecture: amd64
+Maintainer: TsukiNi22
+Installed-Size: 110
+Conflicts: libasmatic-dev-pre
+Breaks: libasmatic-dev-pre
+Replaces: libasmatic-dev-pre (<= 0.5.0)
+Filename: pool/main/libasmatic-dev-0.5.0-Linux-headers.deb
+Size: 12082
+MD5sum: 6278fdcbf3d95d9379de84c56f7afd47
+SHA1: 6da26224403b2d36beefc0853d56a06b78758029
+SHA256: f8321be4b889ee79bb3e45bb66037909f37b9a5a310b9a190e33e89c1e75c7a0
 Section: devel
 Priority: optional
 Homepage: https://github.com/TsukiNi22/libasmatic
@@ -186,6 +262,24 @@ Priority: optional
 Homepage: https://github.com/TsukiNi22/libasmatic
 Description: Project libasmatic (headers/cmake)
 
+Package: libasmatic-dev-as
+Version: 0.5.0-1
+Architecture: amd64
+Maintainer: TsukiNi22
+Installed-Size: 17
+Conflicts: libasmatic-dev-as-pre
+Breaks: libasmatic-dev-as-pre
+Replaces: libasmatic-dev-as-pre (<= 0.5.0)
+Filename: pool/main/libasmatic-dev-0.5.0-Linux-headers-as.deb
+Size: 1142
+MD5sum: 5a4c94cca85afd21c90f49d4513bdc8d
+SHA1: 7493396515be11618656e0bb77efe32159e83453
+SHA256: 696dda89c889d44700c679220812944d0d889dce92222b2b4fc820df0c36c21d
+Section: devel
+Priority: optional
+Homepage: https://github.com/TsukiNi22/libasmatic
+Description: Project libasmatic (headers/cmake)
+
 Package: libasmatic-dev-db
 Version: 0.1.0-1
 Architecture: amd64
@@ -217,6 +311,24 @@ Size: 1148
 MD5sum: 56086a7b3d0c52d8588ad258c4a4f8ec
 SHA1: abebad11759accdf133462fe1f65bb06a6632e2a
 SHA256: 56f015a4f655a4d4b0f7eb2eae1e394e88b07cce7a1d720c8d80aff44b1ac2cb
+Section: devel
+Priority: optional
+Homepage: https://github.com/TsukiNi22/libasmatic
+Description: Project libasmatic (headers/cmake)
+
+Package: libasmatic-dev-db
+Version: 0.5.0-1
+Architecture: amd64
+Maintainer: TsukiNi22
+Installed-Size: 17
+Conflicts: libasmatic-dev-db-pre
+Breaks: libasmatic-dev-db-pre
+Replaces: libasmatic-dev-db-pre (<= 0.5.0)
+Filename: pool/main/libasmatic-dev-0.5.0-Linux-headers-db.deb
+Size: 1148
+MD5sum: 0096ccd194744ef15e0d5a8d688ef441
+SHA1: 1b4c5464bc85751a4bad61241dcc5d986b4710db
+SHA256: 0c2923af7f05c6082bc6018fd82ad9161d2f99f513c65c2b1075113ab186affc
 Section: devel
 Priority: optional
 Homepage: https://github.com/TsukiNi22/libasmatic
@@ -258,6 +370,24 @@ Priority: optional
 Homepage: https://github.com/TsukiNi22/libasmatic
 Description: Project libasmatic (headers/cmake)
 
+Package: libasmatic-dev-op
+Version: 0.5.0-1
+Architecture: amd64
+Maintainer: TsukiNi22
+Installed-Size: 18
+Conflicts: libasmatic-dev-op-pre
+Breaks: libasmatic-dev-op-pre
+Replaces: libasmatic-dev-op-pre (<= 0.5.0)
+Filename: pool/main/libasmatic-dev-0.5.0-Linux-headers-op.deb
+Size: 1248
+MD5sum: f6f00fe9da695794038042e184ce4240
+SHA1: 530092ebea65f3d97d5fdcdf50e9b747321a46e0
+SHA256: 3527beb49c13e785ecb6f9e7dedce45d74550baa99e2743e0540dbb6fcd69767
+Section: devel
+Priority: optional
+Homepage: https://github.com/TsukiNi22/libasmatic
+Description: Project libasmatic (headers/cmake)
+
 Package: libasmatic-op
 Version: 0.1.0-1
 Architecture: amd64
@@ -291,6 +421,25 @@ Size: 3848
 MD5sum: 597a0d32154d2775c8b479eba28bae63
 SHA1: fcca1445d02b46b5954c399be99dadd90bd3ad8f
 SHA256: d49c795cde6be57de3873ec657a85d1c63e34ef5ef5b6a4e74542c40d2437e6d
+Section: devel
+Priority: optional
+Homepage: https://github.com/TsukiNi22/libasmatic
+Description: Project libasmatic (optimized)
+
+Package: libasmatic-op
+Version: 0.5.0-1
+Architecture: amd64
+Maintainer: TsukiNi22
+Installed-Size: 23
+Depends: libasmatic-dev (>= 0.5.0), libasmatic-dev-op (>= 0.5.0)
+Conflicts: libasmatic-op-pre
+Breaks: libasmatic-op-pre
+Replaces: libasmatic-op-pre (<= 0.5.0)
+Filename: pool/main/libasmatic-op-0.5.0-Linux-lib.deb
+Size: 3952
+MD5sum: 67085fad35135a4a929f0e96412e43cd
+SHA1: 234316de826a4096cec3ae43e86ba8d5f6f2c9df
+SHA256: 16770a510640933685dbb5da57619ed8d152ccd7e2e14231a6611ba10d7cde79
 Section: devel
 Priority: optional
 Homepage: https://github.com/TsukiNi22/libasmatic
