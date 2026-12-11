@@ -309,7 +309,7 @@ html, body { overscroll-behavior: none; }
 <body>
 <header class="topbar">
   <button class="icon-btn menu-btn" type="button" id="menuBtn" aria-label="Open the navigation" data-i18n-aria-label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-  <a class="brand" href="index.html"><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none"><path d="M9 5.5H7.5A2.5 2.5 0 0 0 5 8v4.5A2 2 0 0 1 3 14.5v3a2 2 0 0 1 2 2V24a2.5 2.5 0 0 0 2.5 2.5H9M23 5.5h1.5A2.5 2.5 0 0 1 27 8v4.5a2 2 0 0 0 2 2v3a2 2 0 0 0-2 2V24a2.5 2.5 0 0 1-2.5 2.5H23" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 9.5l6 3.25v6.5L16 22.5l-6-3.25v-6.5z" fill="currentColor" opacity=".35"/><path d="M16 9.5l6 3.25-6 3.25-6-3.25z" fill="currentColor"/><path d="M16 16v6.5M22 12.75v6.5" stroke="var(--surface)" stroke-width="1.2"/></svg><span class="repo-name">libasmatic</span><span class="ver repo-version">v0.2.0</span></a>
+  <a class="brand" href="index.html"><svg class="logo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none"><path d="M9 5.5H7.5A2.5 2.5 0 0 0 5 8v4.5A2 2 0 0 1 3 14.5v3a2 2 0 0 1 2 2V24a2.5 2.5 0 0 0 2.5 2.5H9M23 5.5h1.5A2.5 2.5 0 0 1 27 8v4.5a2 2 0 0 0 2 2v3a2 2 0 0 0-2 2V24a2.5 2.5 0 0 1-2.5 2.5H23" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 9.5l6 3.25v6.5L16 22.5l-6-3.25v-6.5z" fill="currentColor" opacity=".35"/><path d="M16 9.5l6 3.25-6 3.25-6-3.25z" fill="currentColor"/><path d="M16 16v6.5M22 12.75v6.5" stroke="var(--surface)" stroke-width="1.2"/></svg><span class="repo-name">libasmatic</span><span class="ver repo-version">v0.4.0</span></a>
   <nav class="tabs" aria-label="Pages">
     <a href="index.html" class="current" aria-current="page" data-i18n>Technical</a>
   </nav>
@@ -341,7 +341,7 @@ html, body { overscroll-behavior: none; }
 
 <section aria-labelledby="abi-title">
   <h2 id="abi-title"><span data-lang="en">Calling convention</span><span data-lang="fr">Convention d'appel</span></h2>
-  <p><span data-lang="en">Every function is written in NASM x86-64 and follows the System V ABI (Linux): arguments in <code>rdi</code>, <code>rsi</code>, <code>rdx</code>, <code>rcx</code>, <code>r8</code>, <code>r9</code>, result in <code>rax</code>, <code>rbx</code>, <code>rbp</code> and <code>r12</code>-<code>r15</code> preserved. The code is position independent (<code>default rel</code>): <code>libasmatic.a</code> links into a PIE. The functions are prefixed by <code>asm_</code> so they never shadow the libc.</span><span data-lang="fr">Chaque fonction est écrite en NASM x86-64 et suit l'ABI System V (Linux) : arguments dans <code>rdi</code>, <code>rsi</code>, <code>rdx</code>, <code>rcx</code>, <code>r8</code>, <code>r9</code>, résultat dans <code>rax</code>, <code>rbx</code>, <code>rbp</code> et <code>r12</code>-<code>r15</code> préservés. Le code est indépendant de sa position (<code>default rel</code>) : <code>libasmatic.a</code> se lie dans un PIE. Les fonctions sont préfixées par <code>asm_</code> pour ne jamais masquer la libc.</span></p>
+  <p><span data-lang="en">Every function is written in NASM x86-64 and follows the System V ABI (Linux): arguments in <code>rdi</code>, <code>rsi</code>, <code>rdx</code>, <code>rcx</code>, <code>r8</code>, <code>r9</code>, result in <code>rax</code>, <code>rbx</code>, <code>rbp</code> and <code>r12</code>-<code>r15</code> preserved. The code is position independent (<code>default rel</code>): <code>libasmatic.a</code> links into a PIE. The functions keep the names of the C standard (<code>strlen</code>...): they replace the ones of the libc, no dependency on it. The C / C++ prototypes are in <code>&lt;asmatic.h&gt;</code>.</span><span data-lang="fr">Chaque fonction est écrite en NASM x86-64 et suit l'ABI System V (Linux) : arguments dans <code>rdi</code>, <code>rsi</code>, <code>rdx</code>, <code>rcx</code>, <code>r8</code>, <code>r9</code>, résultat dans <code>rax</code>, <code>rbx</code>, <code>rbp</code> et <code>r12</code>-<code>r15</code> préservés. Le code est indépendant de sa position (<code>default rel</code>) : <code>libasmatic.a</code> se lie dans un PIE. Les fonctions gardent les noms de la norme C (<code>strlen</code>...) : elles remplacent celles de la libc, sans dépendance envers elle. Les prototypes C / C++ sont dans <code>&lt;asmatic.h&gt;</code>.</span></p>
 </section>
 
 <section aria-labelledby="api-title">
@@ -351,25 +351,51 @@ html, body { overscroll-behavior: none; }
     <tbody>
       <tr><td><code>strlen</code></td><td><code>rdi</code> &rarr; <code>rax</code></td><td><span data-lang="en">Length of the string in <code>rdi</code>, <code>-1</code> when it is <code>NULL</code></span><span data-lang="fr">Longueur de la cha&icirc;ne dans <code>rdi</code>, <code>-1</code> si elle est <code>NULL</code></span></td></tr>
       <tr><td><code>arraylen</code></td><td><code>rdi</code>, <code>rsi</code> &rarr; <code>rax</code></td><td><span data-lang="en">Items before the all-zero item (<code>rsi</code> = item size), <code>-1</code> on error</span><span data-lang="fr">&Eacute;l&eacute;ments avant l'&eacute;l&eacute;ment tout &agrave; z&eacute;ro (<code>rsi</code> = taille), <code>-1</code> en cas d'erreur</span></td></tr>
-      <tr><td><code>_start</code></td><td>-</td><td><span data-lang="en">Entry point: <code>main(argc, argv, envp, auxv)</code>, init / fini arrays, <code>exit_group</code></span><span data-lang="fr">Point d'entr&eacute;e : <code>main(argc, argv, envp, auxv)</code>, tableaux init / fini, <code>exit_group</code></span></td></tr>
+      <tr><td><code>call_array</code>, <code>call_rarray</code></td><td><code>rdi</code> &rarr; <code>rax</code></td><td><span data-lang="en">Calls the function pointers of the array ended by <code>NULL</code>, first to last / last to first, <code>-1</code> when it is <code>NULL</code></span><span data-lang="fr">Appelle les pointeurs de fonction du tableau termin&eacute; par <code>NULL</code>, du premier au dernier / du dernier au premier, <code>-1</code> s'il est <code>NULL</code></span></td></tr>
+      <tr><td><code>call_array_</code>, <code>call_rarray_</code></td><td><code>rdi</code>, <code>rsi</code> &rarr; <code>rax</code></td><td><span data-lang="en">Same on the range between <code>rdi</code> (start) and <code>rsi</code> (end, excluded): the init / fini arrays of the ELF</span><span data-lang="fr">Pareil sur l'intervalle entre <code>rdi</code> (d&eacute;but) et <code>rsi</code> (fin, exclue) : les tableaux init / fini de l'ELF</span></td></tr>
+      <tr><td><code>call_array2_</code>, <code>call_rarray2_</code></td><td><code>rdi</code>, <code>rsi</code>, <code>rdx</code> &rarr; <code>rax</code></td><td><span data-lang="en">Same, each call gets the <code>rdx</code> qwords pushed on the stack by the caller (in <code>rdi</code>-<code>r9</code>, then on the stack); NASM only</span><span data-lang="fr">Pareil, chaque appel re&ccedil;oit les <code>rdx</code> qwords empil&eacute;s par l'appelant (dans <code>rdi</code>-<code>r9</code>, puis sur la pile) ; NASM uniquement</span></td></tr>
+      <tr><td><code>_start</code></td><td>-</td><td><span data-lang="en">Entry point: preinit / init arrays, <code>main(argc, argv, envp, auxv)</code>, fini array (reversed), <code>exit_group</code></span><span data-lang="fr">Point d'entr&eacute;e : tableaux preinit / init, <code>main(argc, argv, envp, auxv)</code>, tableau fini (&agrave; l'envers), <code>exit_group</code></span></td></tr>
+      <tr><td><code>exit0</code>, <code>exit1</code>, <code>exit</code>, <code>exit2</code></td><td>-</td><td><span data-lang="en">Labels of <code>_start</code>: jump before init, before main, before fini, after fini</span><span data-lang="fr">Labels de <code>_start</code> : saut avant init, avant main, avant fini, apr&egrave;s fini</span></td></tr>
+      <tr><td><code>environ</code>, <code>auxv</code>, <code>_argc</code>, <code>_argv</code></td><td>-</td><td><span data-lang="en">Globals set by <code>_start</code> before the init arrays</span><span data-lang="fr">Globales &eacute;crites par <code>_start</code> avant les tableaux init</span></td></tr>
+    </tbody>
+  </table>
+</section>
 
+<section aria-labelledby="inc-title">
+  <h2 id="inc-title"><span data-lang="en">Include files</span><span data-lang="fr">Fichiers d'inclusion</span></h2>
+  <table>
+    <thead><tr><th data-i18n>File</th><th data-i18n>Content</th></tr></thead>
+    <tbody>
+      <tr><td><code>asmatic.h</code></td><td><span data-lang="en">C / C++ prototypes, sections <code>_AsmString</code>, <code>_AsmArray</code>, <code>_AsmStart</code> (nothing defined = everything), <code>asmatic/version.h</code></span><span data-lang="fr">Prototypes C / C++, sections <code>_AsmString</code>, <code>_AsmArray</code>, <code>_AsmStart</code> (rien de d&eacute;fini = tout), <code>asmatic/version.h</code></span></td></tr>
+      <tr><td><code>asmatic-asm/exception/define.inc</code></td><td><code>OK</code> (0), <code>KO</code> (-1)</td></tr>
+      <tr><td><code>asmatic-asm/system/call.inc</code></td><td><span data-lang="en"><code>SYS_*</code> system call numbers</span><span data-lang="fr">Num&eacute;ros d'appels syst&egrave;me <code>SYS_*</code></span></td></tr>
+      <tr><td><code>asmatic-asm/system/define.inc</code></td><td><code>PAGE_SIZE</code>, <code>STACK_ALIGN</code>, <code>STACK_SLOT_SIZE</code>, <code>STDIN_FILENO</code>-<code>STDERR_FILENO</code></td></tr>
+      <tr><td><code>asmatic-asm/system/limits.inc</code></td><td><code>PATH_MAX</code>, <code>NAME_MAX</code>, <code>PIPE_BUF</code>, <code>IOV_MAX</code>, <code>REG_ARGS_MAX</code></td></tr>
+      <tr><td><code>asmatic-asm/utils/define.inc</code></td><td><span data-lang="en"><code>*_SIZE</code>, sign bits and masks, <code>NULL</code>, <code>TRUE</code> / <code>FALSE</code>, <code>EOF</code>, <code>ASCII_*</code> control characters</span><span data-lang="fr"><code>*_SIZE</code>, bits de signe et masques, <code>NULL</code>, <code>TRUE</code> / <code>FALSE</code>, <code>EOF</code>, caract&egrave;res de contr&ocirc;le <code>ASCII_*</code></span></td></tr>
+      <tr><td><code>asmatic-asm/utils/limits.inc</code></td><td><code>INTn_MIN</code>, <code>INTn_MAX</code>, <code>UINTn_MAX</code> (8, 16, 32, 64 bits)</td></tr>
+      <tr><td><code>asmatic-asm/utils/enum.inc</code></td><td><span data-lang="en"><code>enum_new</code> / <code>enum</code> macros: named constants with an auto-incremented value</span><span data-lang="fr">Macros <code>enum_new</code> / <code>enum</code> : constantes nomm&eacute;es &agrave; valeur auto-incr&eacute;ment&eacute;e</span></td></tr>
     </tbody>
   </table>
 </section>
 
 <section aria-labelledby="use-title">
   <h2 id="use-title"><span data-lang="en">Usage</span><span data-lang="fr">Utilisation</span></h2>
-  <pre><code>find_package(libasmatic 0.2.0 CONFIG REQUIRED)
-target_link_libraries(my_target PRIVATE libasmatic::libasmatic)</code></pre>
-  <pre><code>%include "libasmatic/error/define.inc"
+  <pre><code>find_package(asmatic 0.4.0 CONFIG REQUIRED)
+target_link_libraries(my_target PRIVATE asmatic::asmatic)</code></pre>
+  <pre><code>%include "asmatic-asm/exception/define.inc"
 
     extern strlen
     lea rdi, [rel text]
     call strlen             ; rax = 5</code></pre>
+  <pre><code>#define _AsmString         // optional: one section only (nothing defined = everything)
+#include &lt;asmatic.h&gt;       // C and C++
+
+size_t len = strlen("hello"); // 5</code></pre>
+  <p><span data-lang="en"><code>_start</code> replaces the one of the libc: link with <code>-nostartfiles</code>, otherwise gcc keeps the <code>crt1.o</code> one. Without a dynamic loader the program must not be a PIE.</span><span data-lang="fr"><code>_start</code> remplace celui de la libc : lier avec <code>-nostartfiles</code>, sinon gcc garde celui de <code>crt1.o</code>. Sans chargeur dynamique, le programme ne doit pas &ecirc;tre un PIE.</span></p>
 </section>
 </main>
 </div>
-<footer class="site"><span data-lang="en"><span class="repo-name">libasmatic</span> documentation · generated from the <a class="repo-link" href="https://github.com/TsukiNi22/libasmatic">repository</a> (<span class="repo-version">v0.2.0</span>, <span class="repo-license">MIT</span>)</span><span data-lang="fr">Documentation de <span class="repo-name">libasmatic</span> · générée depuis le <a class="repo-link" href="https://github.com/TsukiNi22/libasmatic">dépôt</a> (<span class="repo-version">v0.2.0</span>, <span class="repo-license">MIT</span>)</span></footer>
+<footer class="site"><span data-lang="en"><span class="repo-name">libasmatic</span> documentation · generated from the <a class="repo-link" href="https://github.com/TsukiNi22/libasmatic">repository</a> (<span class="repo-version">v0.4.0</span>, <span class="repo-license">MIT</span>)</span><span data-lang="fr">Documentation de <span class="repo-name">libasmatic</span> · générée depuis le <a class="repo-link" href="https://github.com/TsukiNi22/libasmatic">dépôt</a> (<span class="repo-version">v0.4.0</span>, <span class="repo-license">MIT</span>)</span></footer>
 <script>
 // French texts of the page (English text -> French text), extend it with the page content
 window.DOC_FR = {
@@ -378,6 +404,8 @@ window.DOC_FR = {
   "Function": "Fonction",
   "Registers": "Registres",
   "Description": "Description",
+  "File": "Fichier",
+  "Content": "Contenu",
   "GitHub repository": "Dépôt GitHub",
   "Toggle theme": "Changer de thème",
   "Contents": "Sommaire",
