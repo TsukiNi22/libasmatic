@@ -20,6 +20,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [pre-release] (empty)
 
+## v0.3.0 - 2026-12-11
+### Changed
+- **[MAJOR]** CMake target renamed `asmatic`: `find_package(asmatic)`, `asmatic::asmatic` (packages unchanged)
+- **[MAJOR]** Sources in `src/asmatic/`, NASM include files in `include/asmatic-asm/` (`error/` renamed `exception/`)
+- `_start`: fini array called last to first, offsets written with the `.inc` constants
+
+### Fixed
+- `default rel` in every source: the functions link into a PIE
+- `_start`: `argc`, `argv`, `envp` read at the right place, `rbp` = 0 at the entry
+- `_start`: stack aligned for every call, also when `exit` is called from a function
+
+### Added
+- `utils/limits.inc` (`INTn_MIN`, `INTn_MAX`, `UINTn_MAX`) and `utils/enum.inc` (`enum_new` / `enum`)
+- `utils/define.inc`: sizes, sign bits, masks, `NULL`, `TRUE` / `FALSE`, `EOF`, `ASCII_*`
+- `system/define.inc` (`PAGE_SIZE`, `STACK_*`, `STD*_FILENO`) and `system/limits.inc` (`PATH_MAX`, `REG_ARGS_MAX`...)
+- `call_array` / `call_rarray`: calls an array of function pointers ended by `NULL`, in order / reversed
+- `call_array_` / `call_rarray_`: same on a range `[start, end)` (init / fini arrays)
+- `call_array2_` / `call_rarray2_`: same with `n` arguments taken from the caller stack
+- `_start`: `.preinit_array`, globals `environ`, `auxv`, `_argc`, `_argv`
+- `_start`: exit points `exit`, `exit0`, `exit1`, `exit2`
+
+[v0.3.0]: https://github.com/TsukiNi22/libasmatic/compare/v0.2.0...v0.3.0
+
 ## v0.2.0 - 2026-12-09
 ### Added
 - `_start`: entry point without libc (argc, argv, envp, auxv given to `main`, init / fini arrays, `exit_group`)
