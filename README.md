@@ -8,7 +8,7 @@
 </p>
 
 > [!TIP]
-> Documentation [TsukiNi22/libasmatic](https://tsukini22.github.io/libasmatic/docs/) (v0.3.0).
+> Documentation [TsukiNi22/libasmatic](https://tsukini22.github.io/libasmatic/docs/) (v0.4.0).
 
 NASM x86-64 static library (`libasmatic.a`) with its own `_start` and `.inc` files.
 
@@ -73,7 +73,7 @@ sudo cmake --build $BUILD_DIR --target install_release --parallel $(nproc) # Deb
 
 ### Include
 ```cmake
-find_package(asmatic 0.3.0 CONFIG REQUIRED)
+find_package(asmatic 0.4.0 CONFIG REQUIRED)
 target_link_libraries(<target> PRIVATE asmatic::asmatic)
 ```
 
