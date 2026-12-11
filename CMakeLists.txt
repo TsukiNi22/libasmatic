@@ -134,9 +134,22 @@ add_custom_target(package_release
 target_include_directories(${TARGET}
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<BUILD_INTERFACE:${CMAKE_BINARY_DIR}/generated> # version.h generated below
         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
     PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/include/${TARGET}-asm # the library sources: %include "exception/define.inc"
+)
+
+# =========================
+# Headers configuration
+# =========================
+
+# version injection using @VAR@ (asmatic/version.h)
+set(LIBASMATIC_VERSION "v${PROJECT_VERSION}")
+configure_file(
+    ${CMAKE_SOURCE_DIR}/include/${TARGET}/version.h.in
+    ${CMAKE_BINARY_DIR}/generated/${TARGET}/version.h
+    @ONLY
 )
 
 # =========================
@@ -180,6 +193,10 @@ if(LIBASMATIC_PACKAGE_DEV)
         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
         COMPONENT headers
         PATTERN "*.in" EXCLUDE
+    )
+    install(DIRECTORY ${CMAKE_BINARY_DIR}/generated/ # asmatic/version.h
+        DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+        COMPONENT headers
     )
 
     # CMake setup for find_package(asmatic CONFIG REQUIRED)
