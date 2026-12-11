@@ -3,7 +3,7 @@ set(TARGET asmatic)
 if(NOT DEFINED CMAKE_CXX_COMPILER)
     set(CMAKE_CXX_COMPILER clang++) # Unit tests only (the library is pure NASM), -DCMAKE_CXX_COMPILER wins
 endif()
-project(${TARGET} VERSION 0.2.0 LANGUAGES ASM_NASM)
+project(${TARGET} VERSION 0.3.0 LANGUAGES ASM_NASM)
 
 # =========================
 # Options
