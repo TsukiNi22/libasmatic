@@ -8,7 +8,6 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-Edition:
 ##  @date 11/12/2026 by @author Tsukini
 
 File Name:
@@ -17,12 +16,14 @@ File Name:
 File Description:
 ##  Unit tests of _start (src/asmatic/start.asm): runs tests/start/program.cpp
 ##  (linked without libc) and checks the order of the arrays, the arguments,
-##  the globals, the stack alignment and the exit code (not the exit points)
+##  the globals, the stack alignment, the exit code and the exit points
+##  (exit0, exit1, exit, exit2) called from each step
 \**************************************************************/
 
 #include <gtest/gtest.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include <ostream>
 #include <cerrno>
 #include <string>
 #include <vector>
@@ -146,3 +147,48 @@ TEST(Start, ManyArgumentsAndVariables) {
     EXPECT_EQ(result.out, "P1 P2 I1 I2 M argc=21 argv=" + expectedArgs + " env=" + expectedEnv + " pagesz="
         + std::to_string(sysconf(_SC_PAGESIZE)) + " F2 F1");
 }
+
+/* ------------------------------- exit points ------------------------------- */
+
+struct ExitCase {
+    const char* scenario; // ASMATIC_EXIT=<step>-<action> (tests/start/program.cpp)
+    const char* out;      // steps run, in order
+    int status;           // exit code
+};
+
+static std::ostream& operator<<(std::ostream& os, const ExitCase& data)
+{
+    return os << data.scenario;
+}
+
+class StartExitPoints: public ::testing::TestWithParam<ExitCase> {};
+
+TEST_P(StartExitPoints, StepsRunAndExitCode) {
+    const ExitCase data = GetParam();
+    const ProgramResult result = runProgram({"prog"}, {std::string("ASMATIC_EXIT=") + data.scenario});
+
+    EXPECT_EQ(result.out, data.out); // a "!align:<step>" in it: a step called with a misaligned stack
+    EXPECT_EQ(result.status, data.status);
+}
+
+INSTANTIATE_TEST_SUITE_P(Start, StartExitPoints, ::testing::Values(
+    ExitCase{"none", "P1 P2 I1 I2 M F2 F1", 42},                  // no exit point: every step, code of main
+    ExitCase{"preinit-exit0", "P1 I1 I2 M F2 F1", 42},            // rest of preinit skipped
+    ExitCase{"preinit-exit1", "P1 M F2 F1", 42},                  // preinit and init skipped
+    ExitCase{"init-exit1", "P1 P2 I1 M F2 F1", 42},               // rest of init skipped
+    ExitCase{"init-exit1-odd", "P1 P2 I1 M F2 F1", 42},           // called with rsp off by 8: realigned
+    ExitCase{"preinit-code3", "P1 F2 F1", 3},                     // exit before main: fini, code given
+    ExitCase{"main-code7", "P1 P2 I1 I2 M F2 F1", 7},             // exit code instead of the return of main
+    ExitCase{"main-code300", "P1 P2 I1 I2 M F2 F1", 300 & 0xff},  // low byte only
+    ExitCase{"main-code256", "P1 P2 I1 I2 M F2 F1", 0},           // low byte 0: success
+    ExitCase{"preinit-exit2", "P1 ", 0},                          // fini skipped, 0 before main
+    ExitCase{"main-exit2", "P1 P2 I1 I2 M ", 0},                  // main never returned: code still 0
+    ExitCase{"fini-exit2", "P1 P2 I1 I2 M F2 ", 42}               // rest of fini skipped, code of main kept
+), [](const ::testing::TestParamInfo<ExitCase>& info)
+{
+    std::string name = info.param.scenario;
+
+    for (char& c: name)
+        c = c == '-' ? '_' : c;
+    return name;
+});

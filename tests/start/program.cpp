@@ -8,7 +8,6 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-Edition:
 ##  @date 11/12/2026 by @author Tsukini
 
 File Name:
@@ -17,7 +16,9 @@ File Name:
 File Description:
 ##  Program started by the _start of libasmatic (no libc, static, non-PIE),
 ##  run by tests/start/start.cpp: writes the trace of the preinit / init / main /
-##  fini calls and of what they received, main returns 42
+##  fini calls and of what they received, main returns 42.
+##  ASMATIC_EXIT=<step>-<action> in the environment: the step (preinit, init,
+##  main, fini) calls an exit point (exit0, exit1, exit1-odd, exit2) or exit(n) (code<n>)
 \**************************************************************/
 
 // xstyle: ignore-file CPP-THIS (_argc / _argv are the globals of _start, not members)
@@ -44,6 +45,72 @@ namespace {
     {
         for (; *str != '\0' && traceLen < sizeof(trace); ++str)
             trace[traceLen++] = *str;
+    }
+
+    // writes the trace on stdout (nothing to do on error: the test sees a missing trace)
+    void flush(void)
+    {
+        (void) sysWrite(1, trace, traceLen);
+        traceLen = 0;
+    }
+
+    // rest of str after prefix, nullptr if str does not start with it
+    const char* after(const char* str, const char* prefix)
+    {
+        for (; *prefix != '\0'; ++str, ++prefix)
+            if (*str != *prefix)
+                return nullptr;
+        return str;
+    }
+
+    bool same(const char* str, const char* other)
+    {
+        const char* rest = after(str, other);
+
+        return rest != nullptr && *rest == '\0';
+    }
+
+    // value of ASMATIC_EXIT, "" when it is not in the environment
+    const char* scenario(void)
+    {
+        for (char** var = _environ; *var != nullptr; ++var)
+            if (const char* value = after(*var, "ASMATIC_EXIT="); value != nullptr)
+                return value;
+        return "";
+    }
+
+    // exit point called with rsp + 8 off by 8 (what an assembly caller can do): _start must realign
+    [[noreturn]] void exit1Odd(void)
+    {
+        asm volatile("sub $8, %%rsp\n\tcall exit1" ::: "memory");
+        __builtin_unreachable();
+    }
+
+    // calls the exit point of the scenario when it targets this step, returns otherwise
+    void runScenario(const char* step)
+    {
+        const char* action = after(scenario(), step);
+
+        if (action == nullptr || *action != '-')
+            return;
+        ++action;
+        if (same(action, "exit0"))
+            exit0();
+        if (same(action, "exit1"))
+            exit1();
+        if (same(action, "exit1-odd"))
+            exit1Odd();
+        if (same(action, "exit2")) {
+            flush(); // the fini array (which writes the trace) is skipped
+            exit2();
+        }
+        if (const char* code = after(action, "code"); code != nullptr) {
+            int value = 0;
+
+            for (; *code >= '0' && *code <= '9'; ++code)
+                value = value * 10 + (*code - '0');
+            exit(value);
+        }
     }
 
     void addNumber(unsigned long number)
@@ -87,6 +154,7 @@ namespace {
         checkAligned("P1");
         checkArgs("P1", argc, argv, envp, aux);
         add("P1 ");
+        runScenario("preinit");
     }
 
     void preinit2(int argc, char** argv, char** envp, unsigned long* aux)
@@ -101,6 +169,7 @@ namespace {
         checkAligned("I1");
         checkArgs("I1", argc, argv, envp, aux);
         add("I1 ");
+        runScenario("init");
     }
 
     void init2(int argc, char** argv, char** envp, unsigned long* aux)
@@ -114,13 +183,14 @@ namespace {
     {
         checkAligned("F1");
         add("F1");
-        (void) sysWrite(1, trace, traceLen); // nothing to do on error: the test sees a missing trace
+        flush();
     }
 
     void fini2(void)
     {
         checkAligned("F2");
         add("F2 ");
+        runScenario("fini");
     }
 
     using InitFn = void (*)(int, char **, char **, unsigned long *);
@@ -138,6 +208,13 @@ extern "C" int main(int argc, char** argv, char** envp, unsigned long* aux)
     checkAligned("M");
     checkArgs("M", argc, argv, envp, aux);
     add("M ");
+
+    // exit tests: only the trace of the steps
+    if (*scenario() != '\0')
+    {
+        runScenario("main");
+        return 42;
+    }
 
     // argc and the arguments (strlen of libasmatic on each one)
     add("argc=");
