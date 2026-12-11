@@ -8,7 +8,7 @@
 ; ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 ;
 ;Edition:
-;**  08/12/2026 by Tsukini
+;**  11/12/2026 by Tsukini
 ;
 ;File Name:
 ;**  len.asm
@@ -19,6 +19,8 @@
 ;**************************************************************;
 
 %include "exception/define.inc"
+
+default rel
 
 section .text
     global arraylen  ; len of simple array
@@ -35,7 +37,7 @@ arraylen: ; rdi = ptr, rsi = item size
     jz .exit ; exit with error value
 
     ; loop
-    xor r10, r10 ; offset = 0, only for the edge case first add to rdi (ptr)
+    xor r10d, r10d ; offset = 0, only for the edge case first add to rdi (ptr)
     .loop:
         add rdi, r10 ; set the ptr to the next item if the check was break before the end
 
@@ -51,7 +53,6 @@ arraylen: ; rdi = ptr, rsi = item size
             ; continue until no byte left and din't break
             inc rdi ; inc ptr
             dec r10 ; dec offset
-            test r10, r10
             jnz .check
 
 .exit:

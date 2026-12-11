@@ -8,7 +8,7 @@
 ; ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 ;
 ;Edition:
-;**  08/12/2026 by Tsukini
+;**  10/12/2026 by Tsukini
 ;
 ;File Name:
 ;**  len.asm
@@ -19,6 +19,8 @@
 ;**************************************************************;
 
 %include "exception/define.inc"
+
+default rel
 
 section .text
     global strlen
