@@ -8,7 +8,7 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-##  10/12/2026 by Tsukini
+##  11/12/2026 by Tsukini
 
 File Name:
 ##  @file len.h
@@ -36,7 +36,7 @@ File Description:
 ASMATIC_BEGIN_C
 
 /* array */
-int64_t arraylen(const void *array, size_t item_size) ASMATIC_NOTHROW; // Error: array == NULL or item_size == 0, returns KO
+int64_t arraylen(const void* array, size_t item_size) ASMATIC_NOTHROW; // Error: array == NULL or item_size == 0, returns KO
 
 ASMATIC_END_C
 
