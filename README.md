@@ -11,7 +11,7 @@
 > Documentation [TsukiNi22/libasmatic](https://tsukini22.github.io/libasmatic/docs/) (v0.5.0).
 
 NASM x86-64 static library (`libasmatic.a`) with its own `_start` and `.inc` files.
-Standalone by design: no libc, no C++ standard library, no external library at all.
+Standalone by design: no libc, no external library, not even a system `.so`.
 
 > I hope you like low-level programming. Take a deep breath if you can ._.
 
@@ -35,9 +35,12 @@ Build requirements (only needed for the [Quick Setup 1](#quick-setup---1-all)):
 
 | Name | Version | Fedora (`dnf`) | Debian/Ubuntu (`apt`) | Arch (`pacman`) |
 | ---- | ------- | -------------- | --------------------- | --------------- |
-| `nasm` / `cmake` | `>= 2.15` / `>= 3.20` | `nasm cmake` | `nasm cmake` | `nasm cmake` |
+| `cmake` | `>= 3.20` | `cmake` | `cmake` | `cmake` |
 | `clang++` + GoogleTest (tests only) | C++20 | `clang gtest-devel` | `clang libgtest-dev` | `clang gtest` |
 | `ccache` **[OPTIONAL]** | any | `ccache` | `ccache` | `ccache` |
+
+> [!NOTE]
+> An x86-64 CPU and a Linux kernel are enough: static `nasm` `3.02` and `ld` `2.46.1` in [`bin/`](bin/README.md) (frozen 2026-12-12).
 
 > [!WARNING]
 > x86-64 Linux only (System V ABI, ELF64).
@@ -116,6 +119,15 @@ extern strlen
 > `_start` replaces the one of the libc: link with `-nostartfiles` (gcc keeps `crt1.o`'s otherwise, silently).
 > Without a dynamic loader the program must not be a PIE (nothing relocates the init arrays).
 
+### Without CMake
+> Only `bin/`: no package needed
+
+```bash
+mkdir -p build/obj
+for f in src/asmatic/*.asm src/asmatic/*/*.asm; do o=${f#src/asmatic/}; bin/nasm -f elf64 -I include/asmatic-asm/ "$f" -o "build/obj/${o//\//_}.o"; done
+bin/nasm -f elf64 main.asm && bin/ld -o main main.o build/obj/*.o   # A program linked with the objects of the lib
+```
+
 ## Quick Setup - 2 (Limited)
 > Setup into `/usr`
 
@@ -162,6 +174,7 @@ cmake --build build --target get_unregistered_files       # .asm files missing f
 | `tests/<group>/*.cpp` | GoogleTest unit tests, mirroring `src/asmatic/` |
 | `tests/inc/`, `tests/tools/` | `.inc` tests, NASM test helpers |
 | `tests/headers/` | `asmatic.h` sections, compile tests (C++ standard headers, C) |
+| `bin/` | Static `nasm` and `ld`, their versions and licenses |
 
 > [!IMPORTANT]
 > Each `.asm` file keeps `default rel` (rip-relative: usable in a PIE). An address of a label goes through `lea reg, [label]`, never `mov reg, label`.
