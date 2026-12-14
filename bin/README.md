@@ -1,7 +1,7 @@
 # bin
 
 Minimal static toolchain of libasmatic: no shared object, runs on any x86-64 Linux kernel.
-`nasm` assembles, `ld` links the objects: nothing else is needed (CMake uses `bin/nasm`, `-DCMAKE_ASM_NASM_COMPILER` wins).
+`nasm` assembles, `ld` links the objects: nothing else is needed.
 
 | Binary | Version | Frozen on | Upstream source (sha256) | License |
 | ------ | ------- | --------- | ------------------------ | ------- |
