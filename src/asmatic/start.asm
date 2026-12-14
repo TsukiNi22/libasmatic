@@ -8,7 +8,7 @@
 ; ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 ;
 ;Edition:
-;**  11/12/2026 by Tsukini
+;**  14/12/2026 by Tsukini
 ;
 ;File Name:
 ;**  start.asm
@@ -123,8 +123,8 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
     _set_args_s
 
     ; exec preinit
-    mov rdi, __preinit_array_start
-    mov rsi, __preinit_array_end
+    lea rdi, [__preinit_array_start]
+    lea rsi, [__preinit_array_end]
     mov rdx, 4 ; number of args
     call call_array2_
 
@@ -139,8 +139,8 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
     _set_args_s
 
     ; exec init
-    mov rdi, __init_array_start
-    mov rsi, __init_array_end
+    lea rdi, [__init_array_start]
+    lea rsi, [__init_array_end]
     mov rdx, 4 ; number of args
     call call_array2_
 
@@ -166,8 +166,8 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
     _set_args_s
 
     ; exec fini
-    mov rdi, __fini_array_start
-    mov rsi, __fini_array_end
+    lea rdi, [__fini_array_start]
+    lea rsi, [__fini_array_end]
     call call_rarray_
 
     mov rsp, rbp
