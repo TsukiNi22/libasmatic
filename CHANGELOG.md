@@ -20,6 +20,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [pre-release] (empty)
 
+## [v0.5.1-pre] - 2026-12-14
+### Fixed
+- `_start`: the bounds of the preinit / init / fini arrays loaded with a `rip` relative `lea` (an absolute `mov` before), no text relocation when linked with `-pie` / `-static-pie`
+
+[v0.5.1-pre]: https://github.com/TsukiNi22/libasmatic/compare/v0.5.0-pre...v0.5.1-pre
+
 ## [v0.5.0-pre] - 2026-12-11
 ### Changed
 - **[MAJOR]** Sections of `asmatic.h` renamed `_Start`, `_String`, `_Array` (`_AsmStart`, `_AsmString`, `_AsmArray` before), undefined at the end of the header
