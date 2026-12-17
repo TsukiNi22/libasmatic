@@ -384,7 +384,7 @@ html, body { overscroll-behavior: none; }
 <section aria-labelledby="use-title">
   <h2 id="use-title"><span data-lang="en">Usage</span><span data-lang="fr">Utilisation</span></h2>
   <pre><code>find_package(asmatic 0.5.1 CONFIG REQUIRED)
-target_link_libraries(my_target PRIVATE asmatic::asmatic)</code></pre>
+target_link_libraries(my_target PRIVATE asmatic::asmatic) # or asmatic::pruned: without _start</code></pre>
   <pre><code>%include "asmatic-asm/exception/define.inc"
 
     extern strlen
@@ -395,6 +395,7 @@ target_link_libraries(my_target PRIVATE asmatic::asmatic)</code></pre>
 
 size_t len = strlen("hello"); // 5</code></pre>
   <p><span data-lang="en"><code>_start</code> replaces the one of the libc: link with <code>-nostartfiles</code>, otherwise gcc keeps the <code>crt1.o</code> one. Without a dynamic loader the program must not be a PIE.</span><span data-lang="fr"><code>_start</code> remplace celui de la libc : lier avec <code>-nostartfiles</code>, sinon gcc garde celui de <code>crt1.o</code>. Sans chargeur dynamique, le programme ne doit pas &ecirc;tre un PIE.</span></p>
+  <p><span data-lang="en"><code>asmatic::pruned</code> (<code>libasmatic-pruned.a</code>, packages <code>-pruned</code>) has no <code>_start</code>, <code>exit*</code> or globals: it links with the <code>_start</code> of the libc. Link one of the two libraries, never both.</span><span data-lang="fr"><code>asmatic::pruned</code> (<code>libasmatic-pruned.a</code>, paquets <code>-pruned</code>) n'a ni <code>_start</code>, ni <code>exit*</code>, ni globales : il se lie avec le <code>_start</code> de la libc. Lier une seule des deux biblioth&egrave;ques, jamais les deux.</span></p>
 </section>
 </main>
 </div>
