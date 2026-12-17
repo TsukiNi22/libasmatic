@@ -79,17 +79,18 @@ jobs:
         run: |
           set -euo pipefail
           # Expected files: <base>-<variant>-<version>-Linux-<component>.<ext>, <dev>-<version>-Linux-headers[-<variant>].<ext>, <base>-<version>-Linux.<ext>
-          # (<version> = X.Y.Z or pre-X.Y.Z), the file base is the executable name, else the library one
+          # (<version> = X.Y.Z or pre-X.Y.Z), the file base is the executable name, else the library one; the library without _start
+          # adds the components lib-pruned, headers-<variant>-pruned and the global <base>-pruned
           NAME="${NAME,,}" # package names: lower case, '-' instead of '_' (like the CMakeLists.txt)
           NAME="${NAME//_/-}"
           LIB="lib${NAME#lib}"
           if [ "$PACKAGE_BIN" = "ON" ]; then BASE="$NAME"; else BASE="$LIB"; fi
           if [ "$PACKAGE_LIB" = "ON" ]; then DEV="$LIB-dev"; else DEV="$BASE-dev"; fi
 
-          check() { # <package> <file pattern>
+          check() { # <package> <file base> <component suffix>: <file base>[-pre]-<X.Y.Z>-Linux<component suffix>.<ext>
             for ext in rpm deb; do
-              pattern="${2//@ext@/$ext}"
-              FILE=$(find ./build -maxdepth 1 -name "$pattern" -print -quit)
+              pattern="$2(-pre)?-[0-9.]+-Linux$3\.$ext"
+              FILE=$(find ./build -maxdepth 1 -regextype posix-extended -regex ".*/$pattern" -print -quit)
               if [ -z "$FILE" ]; then
                 echo "::error title=Missing package (${ext^^})::Package '$1' (.$ext) not found (pattern: $pattern)"
                 exit 1
@@ -99,12 +100,15 @@ jobs:
           }
 
           for variant in op db as; do
-            [ "$PACKAGE_BIN" = "ON" ] && check "$NAME-$variant" "$BASE-$variant-*-Linux-bin.@ext@"
-            [ "$PACKAGE_LIB" = "ON" ] && check "$LIB-$variant" "$BASE-$variant-*-Linux-lib.@ext@"
-            [ "$PACKAGE_DEV" = "ON" ] && [ "$PACKAGE_LIB" = "ON" ] && check "$DEV-$variant" "$DEV-*-Linux-headers-$variant.@ext@"
+            [ "$PACKAGE_BIN" = "ON" ] && check "$NAME-$variant" "$BASE-$variant" -bin
+            [ "$PACKAGE_LIB" = "ON" ] && check "$LIB-$variant" "$BASE-$variant" -lib
+            [ "$PACKAGE_LIB" = "ON" ] && check "$LIB-$variant-pruned" "$BASE-$variant" -lib-pruned
+            [ "$PACKAGE_DEV" = "ON" ] && [ "$PACKAGE_LIB" = "ON" ] && check "$DEV-$variant" "$DEV" "-headers-$variant"
+            [ "$PACKAGE_DEV" = "ON" ] && [ "$PACKAGE_LIB" = "ON" ] && check "$DEV-$variant-pruned" "$DEV" "-headers-$variant-pruned"
           done
-          [ "$PACKAGE_DEV" = "ON" ] && check "$DEV" "$DEV-*-Linux-headers.@ext@"
-          check "$BASE" "$BASE-*-Linux.@ext@"
+          [ "$PACKAGE_DEV" = "ON" ] && check "$DEV" "$DEV" -headers
+          [ "$PACKAGE_LIB" = "ON" ] && check "$BASE-pruned" "$BASE-pruned" ""
+          check "$BASE" "$BASE" ""
 
       - name: Check packages (Arch)
         run: |
@@ -129,9 +133,12 @@ jobs:
           for variant in op db as; do
             [ "$PACKAGE_BIN" = "ON" ] && check "$NAME-$variant" x86_64
             [ "$PACKAGE_LIB" = "ON" ] && check "$LIB-$variant" x86_64
+            [ "$PACKAGE_LIB" = "ON" ] && check "$LIB-$variant-pruned" x86_64
             [ "$PACKAGE_DEV" = "ON" ] && [ "$PACKAGE_LIB" = "ON" ] && check "$DEV-$variant" any
+            [ "$PACKAGE_DEV" = "ON" ] && [ "$PACKAGE_LIB" = "ON" ] && check "$DEV-$variant-pruned" any
           done
           [ "$PACKAGE_DEV" = "ON" ] && check "$DEV" any
+          [ "$PACKAGE_LIB" = "ON" ] && check "$BASE-pruned" any
           check "$BASE" any
 
       - name: Upload compiled packages
