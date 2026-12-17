@@ -157,6 +157,13 @@ or with `wget`:
 wget -qO- https://raw.githubusercontent.com/TsukiNi22/libasmatic/main/setup.sh | bash -s
 ```
 
+or from [my-universe](https://tsukini22.github.io/my-universe/), the repositories of every package of mine:
+
+```bash
+curl -fsSL https://tsukini22.github.io/my-universe/install.sh | bash -s -- --only libasmatic
+sudo dnf install libasmatic                               # or: apt install / pacman -S
+```
+
 | Argument | Effect |
 | -------- | ------ |
 | `--install` | Also install the package |
