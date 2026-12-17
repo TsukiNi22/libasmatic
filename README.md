@@ -128,6 +128,14 @@ for f in src/asmatic/*.asm src/asmatic/*/*.asm; do o=${f#src/asmatic/}; bin/nasm
 bin/nasm -f elf64 main.asm && bin/ld -o main main.o build/obj/*.o   # A program linked with the objects of the lib
 ```
 
+### Docker
+> [`ghcr.io/tsukini22/pruned`](https://github.com/TsukiNi22/docker-image): `nasm`, `ld`, `tcc`, `libasmatic-pre` and a static `bash`, from scratch
+
+```bash
+docker run --rm -v "$PWD:/workspace" ghcr.io/tsukini22/pruned bash -c \
+    'nasm -f elf64 -I /usr/include/asmatic-asm/ main.asm && ld -u _start -o main main.o /usr/lib64/libasmatic.a'   # -u _start: takes _start from the .a
+```
+
 ## Quick Setup - 2 (Limited)
 > Setup into `/usr`
 
