@@ -18,7 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [pre-release] (empty)
+## [pre-release]
+### Added
+- CI: `notify-docker-image` sends `libasmatic-released` to docker-image after a package publication (`ci`, `global`, `pruned` rebuilt)
+- Docs: the `pruned` Docker image (`ghcr.io/tsukini22/pruned`: static `nasm`, `ld`, `tcc`, `bash` and `libasmatic-pre`, from scratch)
 
 ## [v0.5.1-pre] - 2026-12-14
 ### Fixed
