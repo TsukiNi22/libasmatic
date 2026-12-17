@@ -5,25 +5,25 @@ Codename: stable
 Architectures: amd64
 Components: main
 Description: libasmatic APT repository
-Date: Thu, 17 Dec 2026 16:12:18 +0000
-Date: Thu, 17 Dec 2026 16:12:18 +0000
+Date: Thu, 17 Dec 2026 16:13:23 +0000
+Date: Thu, 17 Dec 2026 16:13:23 +0000
 MD5Sum:
- 9f697144a4efddad31a2fc5c02474bf6              220 Release
- 886c9d8680ef8a99b060a8115fcfa6ca            18834 main/binary-amd64/Packages
- 2d545e9deda0d0bd290bdb954c6a12fe             3934 main/binary-amd64/Packages.gz
- f73afb8929ea7e16fc6d1ee6fd6e4c3b             3436 main/binary-amd64/Packages.xz
+ ed9d8d58d7c8b014b613dda953d72cea              220 Release
+ d6727dad23e0199cadbc306560534e4a            27976 main/binary-amd64/Packages
+ 14fb869b52afe4b284d54d9c80ca3fd4             5702 main/binary-amd64/Packages.gz
+ 769dd9619e52441ec615dca4e8774d01             4888 main/binary-amd64/Packages.xz
 SHA1:
- 709f4070e09bdf7891303611dd00bbdaedd7a43c              220 Release
- b042ced2dc869c7769b5de57df6159c41c01a07d            18834 main/binary-amd64/Packages
- 7793b293b7b1fd009e3fdd4be7c22a049a4eee7a             3934 main/binary-amd64/Packages.gz
- f413afbc4c0f643123a8f6d8fd6a50798bca03e9             3436 main/binary-amd64/Packages.xz
+ b9d907b5905b4ffbdf0b9b058bb439d54744e953              220 Release
+ 411ebe6b2dffa179500901241be96731fc50dcdb            27976 main/binary-amd64/Packages
+ 841a2b2aee664f0f1d44b4483bd259fbd6942668             5702 main/binary-amd64/Packages.gz
+ c7201dfddda1c131b34f6a5d4c8e33b8ba8fbd6b             4888 main/binary-amd64/Packages.xz
 SHA256:
- ce7a613ed3c3b79c1ef6c87c22407da31793d9662d7096ebf6aa9e3694353c8d              220 Release
- 2e77ee819d81cdf17a8060748e03dc5e5514cca22c28523604478683e493f9ff            18834 main/binary-amd64/Packages
- 5cd431b8dcfc38eb5decb0bc270727cd3794e47822cf16ee107a5414fed57573             3934 main/binary-amd64/Packages.gz
- 98b4ec012b32f58992fcf1b36f4a3f91d967071523f008300649e5a4c4383b55             3436 main/binary-amd64/Packages.xz
+ d8acc5a66edcbc6097d3535fe78fadad2f9e08f2678079a67951a9b1ab257f40              220 Release
+ 41678275be516d8c31d72fc3937aafaeeb6caf2c83ce16384e6f83fbf3c5850c            27976 main/binary-amd64/Packages
+ a2508118234b7adf13f5eb9f4fb7974c16f78aba7a7f71df58df9e0d5346fb5c             5702 main/binary-amd64/Packages.gz
+ a847c49957d7f049b76010568ac50227e718966bf371401624e5bd30e8f1f73b             4888 main/binary-amd64/Packages.xz
 SHA512:
- a5bf8fa01fc0d681f4cb5f426e1e45cb9fedbff41ea7c7c94011d0b09e2ffdade1187165d1a2c512ee360887b678ee7b43357016a11d0f0291b1caee0e12af6e              220 Release
- a43bebc34cdddedb5d8e723f3bf2e4d8a6be08f1cf3d396142ea117d47e95546cbe746135fbd404bda26c6743267888d8f5e71eb7a49227947f4312ca270fc28            18834 main/binary-amd64/Packages
- 7f5aefaaff9d0b84b1df4d3582f887d864534a2409f235225cada9a3cfa5acf3b9e363c0f643c253707901bf83987dfaf08d3b91f7c55242bb0c949a68e4b93a             3934 main/binary-amd64/Packages.gz
- 00fa4998c6a362cdd9d9b84c06ca12a9a01463753618bc50558da338012801e0b079d4b75b53c9dbd73225eb623e1d49aa69300bcb49a0bac636fbd651d88e38             3436 main/binary-amd64/Packages.xz
+ 4e031e4888cbcb8278e82e823dfe824e6d521e585015b4269b25606f58cc2053cb1dca7dd38e82e5a34f92f3daf1d276f5751ead80f31d52d36f18c881aa9f9d              220 Release
+ 9d3360c1d67fcd2e5634cf064066eb9f5b07f7cd64a52aeb46a2321cf29206cd9fdd62f64d9c4b47d6ad2e0360f2869dd161bbad2cad0b5478ac73dd358f054b            27976 main/binary-amd64/Packages
+ deab02ceed24c4f28c2528f31f6411e3b5dfa8ccb100341ce9305765d45c6e5db58120cfe7310ab378fb61539d5d3c9045bc533ad0a1695ccb0d4f8cb9a90a5c             5702 main/binary-amd64/Packages.gz
+ 4d29ad121fc72137c13fcbef6d8d15277c860c651a5336e2944a828ddbf7eb3b6119048b5a4d9c8aff527056ea61e5fdcde308acb7b69385458c884978f72330             4888 main/binary-amd64/Packages.xz
