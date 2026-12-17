@@ -6,6 +6,7 @@ set -euo pipefail
 BASE_URL="https://tsukini22.github.io/libasmatic"
 KEY_NAME="RPM-GPG-KEY-tsukini"
 PACKAGE="libasmatic" # global package (Optimized library + headers)
+PRUNED=""
 SUDO="sudo"
 INSTALL=false
 CHANNEL=""
@@ -14,10 +15,11 @@ CHANNEL=""
 # Parse arguments
 # =========================
 usage() {
-    echo "Usage: $0 [--no-sudo] [--install] [--pre]"
+    echo "Usage: $0 [--no-sudo] [--install] [--pre] [--pruned]"
     echo "  --no-sudo      Run without sudo (requires the script to be run as root already)"
     echo "  --install      Also install the package (by default only the mirror & gpg key are setup)"
     echo "  --pre          Select the pre-release/unstable package (${PACKAGE}-pre)"
+    echo "  --pruned       Select the library without _start (${PACKAGE}-pruned, ${PACKAGE}-pruned-pre with --pre)"
     exit 1
 }
 
@@ -32,6 +34,9 @@ for arg in "$@"; do
         --pre)
             CHANNEL="-pre"
             ;;
+        --pruned)
+            PRUNED="-pruned"
+            ;;
         -h|--help)
             usage
             ;;
@@ -41,7 +46,7 @@ for arg in "$@"; do
             ;;
     esac
 done
-PACKAGE="${PACKAGE}${CHANNEL}"
+PACKAGE="${PACKAGE}${PRUNED}${CHANNEL}"
 
 if [[ -z "$SUDO" ]] && [[ "$(id -u)" -ne 0 ]]; then
     echo "Error: --no-sudo requires the script to be run as root." >&2
