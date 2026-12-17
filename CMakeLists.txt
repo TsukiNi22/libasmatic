@@ -11,12 +11,13 @@ project(${TARGET} VERSION 0.5.1 LANGUAGES ASM_NASM)
 # =========================
 # Options
 # =========================
-# Package content: the static library (-op / -db / -as) and its headers + CMake config (-dev)
+# Package content: the static library (-op / -db / -as, with or without _start: -pruned) and its headers + CMake config (-dev)
 option(LIBASMATIC_PACKAGE_DEV "Package the public headers and the CMake config (libasmatic-dev)" ON)
 
 # Package building (set by the package_release target)
 option(LIBASMATIC_DEV_PACKAGE "Build development package only" OFF)
 option(LIBASMATIC_PACKAGE "Build global package" OFF)
+option(LIBASMATIC_PRUNED_PACKAGE "Global package of the library without _start (with LIBASMATIC_PACKAGE)" OFF)
 option(LIBASMATIC_STABLE_RELEASE "Channel as stable release" OFF)
 option(BUILD_TESTS "Build unit tests" OFF)
 
@@ -60,10 +61,12 @@ add_compile_options(
 # =========================
 # Sources
 # =========================
-set(SRC
-    # Global
+set(SRC_START
+    # Global (_start and its runtime: not in the pruned library)
     src/asmatic/start.asm
+)
 
+set(SRC
     # String
     src/asmatic/string/len.asm
 
@@ -73,7 +76,9 @@ set(SRC
     src/asmatic/array/call2.asm
 )
 
-add_library(${TARGET} STATIC ${SRC})
+add_library(${TARGET} STATIC ${SRC_START} ${SRC})
+add_library(${TARGET}_pruned STATIC ${SRC}) # Without _start: lib<name>[_<mode>]-pruned.a, to link with another _start (crt1.o of the libc...)
+set(TARGETS ${TARGET} ${TARGET}_pruned)
 
 # =========================
 # Special Targets
@@ -94,7 +99,7 @@ add_custom_target(release
     COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --parallel
     COMMAND ${CMAKE_COMMAND} -S ${CMAKE_SOURCE_DIR} -B ${CMAKE_BINARY_DIR} -DCMAKE_BUILD_TYPE=Optimized
     COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --parallel
-    COMMENT "Building the debug versions Debug & Asan (lib${LIB_NAME}_debug.a, lib${LIB_NAME}_asan.a) and the Optimized one (lib${LIB_NAME}.a)"
+    COMMENT "Building the debug versions Debug & Asan (lib${LIB_NAME}_debug.a, lib${LIB_NAME}_asan.a) and the Optimized one (lib${LIB_NAME}.a), each one also -pruned (without _start)"
     VERBATIM
 )
 add_custom_target(install_release
@@ -108,40 +113,44 @@ add_custom_target(install_release
     VERBATIM
 )
 
-# Packages: one build per variant (-db, -as, -op), then the headers (-dev*) and the global one
+# Packages: one build per variant (-db, -as, -op, each one with its -pruned), then the headers (-dev*) and the global ones
 set(PACKAGE_DEV_COMMANDS "")
 if(LIBASMATIC_PACKAGE_DEV)
     list(APPEND PACKAGE_DEV_COMMANDS
-        COMMAND ${CMAKE_COMMAND} -S ${CMAKE_SOURCE_DIR} -B ${CMAKE_BINARY_DIR} -DCMAKE_BUILD_TYPE=Optimized -DLIBASMATIC_DEV_PACKAGE=ON -DLIBASMATIC_PACKAGE=OFF
+        COMMAND ${CMAKE_COMMAND} -S ${CMAKE_SOURCE_DIR} -B ${CMAKE_BINARY_DIR} -DCMAKE_BUILD_TYPE=Optimized -DLIBASMATIC_DEV_PACKAGE=ON -DLIBASMATIC_PACKAGE=OFF -DLIBASMATIC_PRUNED_PACKAGE=OFF
         COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target package --parallel
     )
 endif()
 
 add_custom_target(package_release
-    COMMAND ${CMAKE_COMMAND} -S ${CMAKE_SOURCE_DIR} -B ${CMAKE_BINARY_DIR} -DCMAKE_BUILD_TYPE=Debug -DLIBASMATIC_DEV_PACKAGE=OFF -DLIBASMATIC_PACKAGE=OFF
+    COMMAND ${CMAKE_COMMAND} -S ${CMAKE_SOURCE_DIR} -B ${CMAKE_BINARY_DIR} -DCMAKE_BUILD_TYPE=Debug -DLIBASMATIC_DEV_PACKAGE=OFF -DLIBASMATIC_PACKAGE=OFF -DLIBASMATIC_PRUNED_PACKAGE=OFF
     COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target package --parallel
-    COMMAND ${CMAKE_COMMAND} -S ${CMAKE_SOURCE_DIR} -B ${CMAKE_BINARY_DIR} -DCMAKE_BUILD_TYPE=Asan -DLIBASMATIC_DEV_PACKAGE=OFF -DLIBASMATIC_PACKAGE=OFF
+    COMMAND ${CMAKE_COMMAND} -S ${CMAKE_SOURCE_DIR} -B ${CMAKE_BINARY_DIR} -DCMAKE_BUILD_TYPE=Asan -DLIBASMATIC_DEV_PACKAGE=OFF -DLIBASMATIC_PACKAGE=OFF -DLIBASMATIC_PRUNED_PACKAGE=OFF
     COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target package --parallel
-    COMMAND ${CMAKE_COMMAND} -S ${CMAKE_SOURCE_DIR} -B ${CMAKE_BINARY_DIR} -DCMAKE_BUILD_TYPE=Optimized -DLIBASMATIC_DEV_PACKAGE=OFF -DLIBASMATIC_PACKAGE=OFF
+    COMMAND ${CMAKE_COMMAND} -S ${CMAKE_SOURCE_DIR} -B ${CMAKE_BINARY_DIR} -DCMAKE_BUILD_TYPE=Optimized -DLIBASMATIC_DEV_PACKAGE=OFF -DLIBASMATIC_PACKAGE=OFF -DLIBASMATIC_PRUNED_PACKAGE=OFF
     COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target package --parallel
     ${PACKAGE_DEV_COMMANDS}
-    COMMAND ${CMAKE_COMMAND} -S ${CMAKE_SOURCE_DIR} -B ${CMAKE_BINARY_DIR} -DCMAKE_BUILD_TYPE=Optimized -DLIBASMATIC_DEV_PACKAGE=OFF -DLIBASMATIC_PACKAGE=ON
+    COMMAND ${CMAKE_COMMAND} -S ${CMAKE_SOURCE_DIR} -B ${CMAKE_BINARY_DIR} -DCMAKE_BUILD_TYPE=Optimized -DLIBASMATIC_DEV_PACKAGE=OFF -DLIBASMATIC_PACKAGE=ON -DLIBASMATIC_PRUNED_PACKAGE=ON
     COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target package --parallel
-    COMMENT "Building the packages: the variants -db, -as, -op, the headers -dev* and the global one"
+    COMMAND ${CMAKE_COMMAND} -S ${CMAKE_SOURCE_DIR} -B ${CMAKE_BINARY_DIR} -DCMAKE_BUILD_TYPE=Optimized -DLIBASMATIC_DEV_PACKAGE=OFF -DLIBASMATIC_PACKAGE=ON -DLIBASMATIC_PRUNED_PACKAGE=OFF
+    COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target package --parallel
+    COMMENT "Building the packages: the variants -db, -as, -op (with and without _start: -pruned), the headers -dev* and the global ones"
     VERBATIM
 )
 
 # =========================
 # Includes
 # =========================
-target_include_directories(${TARGET}
-    PUBLIC
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-        $<BUILD_INTERFACE:${CMAKE_BINARY_DIR}/generated> # version.h generated below
-        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
-    PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/include/${TARGET}-asm # the library sources: %include "exception/define.inc"
-)
+foreach(target ${TARGETS})
+    target_include_directories(${target}
+        PUBLIC
+            $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+            $<BUILD_INTERFACE:${CMAKE_BINARY_DIR}/generated> # version.h generated below
+            $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+        PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}/include/${TARGET}-asm # the library sources: %include "exception/define.inc"
+    )
+endforeach()
 
 # =========================
 # Headers configuration
@@ -162,13 +171,19 @@ set_target_properties(${TARGET} PROPERTIES
     OUTPUT_NAME "${LIB_NAME}$<$<CONFIG:Debug>:_debug>$<$<CONFIG:Asan>:_asan>"
     EXPORT_NAME ${TARGET} # find_package(asmatic): asmatic::asmatic
 )
+set_target_properties(${TARGET}_pruned PROPERTIES
+    OUTPUT_NAME "${LIB_NAME}$<$<CONFIG:Debug>:_debug>$<$<CONFIG:Asan>:_asan>-pruned"
+    EXPORT_NAME pruned # find_package(asmatic): asmatic::pruned
+)
 
 # NASM is not instrumented by AddressSanitizer: Asan = Debug symbols, for the programs built with -fsanitize=address
-target_compile_options(${TARGET} PRIVATE
-    $<$<CONFIG:Debug,Asan>:-g>
-    $<$<CONFIG:Debug,Asan>:-Fdwarf>
-    $<$<CONFIG:Optimized>:-Ox>
-)
+foreach(target ${TARGETS})
+    target_compile_options(${target} PRIVATE
+        $<$<CONFIG:Debug,Asan>:-g>
+        $<$<CONFIG:Debug,Asan>:-Fdwarf>
+        $<$<CONFIG:Optimized>:-Ox>
+    )
+endforeach()
 
 # =========================
 # Installation
@@ -180,6 +195,11 @@ include(CMakePackageConfigHelpers)
 install(TARGETS ${TARGET}
     EXPORT ${TARGET}Targets
     ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT lib
+    INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+)
+install(TARGETS ${TARGET}_pruned # own export: asmatic::pruned works without asmatic::asmatic installed
+    EXPORT ${TARGET}PrunedTargets
+    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT lib-pruned
     INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
 )
 
@@ -207,45 +227,57 @@ if(LIBASMATIC_PACKAGE_DEV)
         ${CMAKE_INSTALL_LIBDIR}/cmake/${TARGET}
     )
 
-    install(EXPORT ${TARGET}Targets
-        FILE ${TARGET}Targets.cmake
-        NAMESPACE ${TARGET}::
-        DESTINATION ${CONFIG_INSTALL_DIR}
-    )
+    foreach(export Targets PrunedTargets)
+        install(EXPORT ${TARGET}${export}
+            FILE ${TARGET}${export}.cmake
+            NAMESPACE ${TARGET}::
+            DESTINATION ${CONFIG_INSTALL_DIR}
+        )
+    endforeach()
 
-    # Depends on the 'CMakeFiles/Export' path (one config file per variant: -dev-db, -dev-as, -dev-op)
+    # Depends on the 'CMakeFiles/Export' path (one config file per variant: -dev-db, -dev-as, -dev-op, and their -pruned)
     set(EXPORT_PATH "CMakeFiles/Export")
     if(LIBASMATIC_DEV_PACKAGE)
-        # main-headers
-        file(GLOB_RECURSE LIBASMATIC_EXPORT_FILES "${CMAKE_BINARY_DIR}/${EXPORT_PATH}/*/${TARGET}Targets.cmake")
+        # main-headers (asmatic::asmatic, asmatic::pruned)
+        file(GLOB_RECURSE LIBASMATIC_EXPORT_FILES
+            "${CMAKE_BINARY_DIR}/${EXPORT_PATH}/*/${TARGET}Targets.cmake"
+            "${CMAKE_BINARY_DIR}/${EXPORT_PATH}/*/${TARGET}PrunedTargets.cmake"
+        )
         install(
             FILES ${LIBASMATIC_EXPORT_FILES}
             DESTINATION ${CONFIG_INSTALL_DIR}
             COMPONENT headers
         )
 
-        # sub-headers
-        file(GLOB_RECURSE LIBASMATIC_EXPORT_FILES "${CMAKE_BINARY_DIR}/${EXPORT_PATH}/*/${TARGET}Targets-debug.cmake")
-        install(
-            FILES ${LIBASMATIC_EXPORT_FILES}
-            DESTINATION ${CONFIG_INSTALL_DIR}
-            COMPONENT headers-db
-        )
-        file(GLOB_RECURSE LIBASMATIC_EXPORT_FILES "${CMAKE_BINARY_DIR}/${EXPORT_PATH}/*/${TARGET}Targets-asan.cmake")
-        install(
-            FILES ${LIBASMATIC_EXPORT_FILES}
-            DESTINATION ${CONFIG_INSTALL_DIR}
-            COMPONENT headers-as
-        )
-        file(GLOB_RECURSE LIBASMATIC_EXPORT_FILES
-            "${CMAKE_BINARY_DIR}/${EXPORT_PATH}/*/${TARGET}Targets-optimized.cmake"
-            "${CMAKE_BINARY_DIR}/${EXPORT_PATH}/*/${TARGET}Targets-noconfig.cmake" # No config select optimized by default
-        )
-        install(
-            FILES ${LIBASMATIC_EXPORT_FILES}
-            DESTINATION ${CONFIG_INSTALL_DIR}
-            COMPONENT headers-op
-        )
+        # sub-headers: with _start (headers-<variant>), without (headers-<variant>-pruned)
+        foreach(export Targets PrunedTargets)
+            if(export STREQUAL "PrunedTargets")
+                set(SUFFIX "-pruned")
+            else()
+                set(SUFFIX "")
+            endif()
+            file(GLOB_RECURSE LIBASMATIC_EXPORT_FILES "${CMAKE_BINARY_DIR}/${EXPORT_PATH}/*/${TARGET}${export}-debug.cmake")
+            install(
+                FILES ${LIBASMATIC_EXPORT_FILES}
+                DESTINATION ${CONFIG_INSTALL_DIR}
+                COMPONENT headers-db${SUFFIX}
+            )
+            file(GLOB_RECURSE LIBASMATIC_EXPORT_FILES "${CMAKE_BINARY_DIR}/${EXPORT_PATH}/*/${TARGET}${export}-asan.cmake")
+            install(
+                FILES ${LIBASMATIC_EXPORT_FILES}
+                DESTINATION ${CONFIG_INSTALL_DIR}
+                COMPONENT headers-as${SUFFIX}
+            )
+            file(GLOB_RECURSE LIBASMATIC_EXPORT_FILES
+                "${CMAKE_BINARY_DIR}/${EXPORT_PATH}/*/${TARGET}${export}-optimized.cmake"
+                "${CMAKE_BINARY_DIR}/${EXPORT_PATH}/*/${TARGET}${export}-noconfig.cmake" # No config select optimized by default
+            )
+            install(
+                FILES ${LIBASMATIC_EXPORT_FILES}
+                DESTINATION ${CONFIG_INSTALL_DIR}
+                COMPONENT headers-op${SUFFIX}
+            )
+        endforeach()
     endif()
 
     configure_package_config_file(
@@ -274,7 +306,7 @@ endif()
 # Utils
 # =========================
 add_custom_target(get_unregistered_files
-    COMMAND bash ${CMAKE_SOURCE_DIR}/cmake/scripts/check_files.sh unregistered ${SRC}
+    COMMAND bash ${CMAKE_SOURCE_DIR}/cmake/scripts/check_files.sh unregistered ${SRC_START} ${SRC}
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
 )
 
@@ -367,17 +399,23 @@ endmacro()
 set(CPACK_RPM_COMPONENT_INSTALL ON)
 set(CPACK_DEB_COMPONENT_INSTALL ON)
 if(LIBASMATIC_PACKAGE)
-    # Global package: installs the default packages (Optimized variant and headers)
-    set(CPACK_PACKAGE_NAME "${PACKAGE_LIB}${CHANNEL}")
-    set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Project libasmatic (global)")
+    # Global package: installs the default packages (Optimized variant and headers), with _start or without it (-pruned)
+    if(LIBASMATIC_PRUNED_PACKAGE)
+        set(PRUNED "-pruned")
+        set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Project libasmatic (global, without _start)")
+    else()
+        set(PRUNED "")
+        set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Project libasmatic (global)")
+    endif()
+    set(CPACK_PACKAGE_NAME "${PACKAGE_LIB}${PRUNED}${CHANNEL}")
     set(CPACK_COMPONENTS_ALL "")
     set(CPACK_COMPONENT_INCLUDE_TOPLEVEL_DIRECTORY OFF) # In case~
-    package_channel_conflict("" "${PACKAGE_LIB}")
-    set(CPACK_RPM_PACKAGE_REQUIRES "${PACKAGE_LIB}-op${CHANNEL} ${RPM_SAME_VERSION}")
-    set(CPACK_DEBIAN_PACKAGE_DEPENDS "${PACKAGE_LIB}-op${CHANNEL} ${DEB_SAME_VERSION}")
-    set(CPACK_ARCH_PACKAGE_DEPENDS "${PACKAGE_LIB}-op${CHANNEL}${ARCH_SAME_VERSION}")
+    package_channel_conflict("" "${PACKAGE_LIB}${PRUNED}")
+    set(CPACK_RPM_PACKAGE_REQUIRES "${PACKAGE_LIB}-op${PRUNED}${CHANNEL} ${RPM_SAME_VERSION}")
+    set(CPACK_DEBIAN_PACKAGE_DEPENDS "${PACKAGE_LIB}-op${PRUNED}${CHANNEL} ${DEB_SAME_VERSION}")
+    set(CPACK_ARCH_PACKAGE_DEPENDS "${PACKAGE_LIB}-op${PRUNED}${CHANNEL}${ARCH_SAME_VERSION}")
 elseif(LIBASMATIC_DEV_PACKAGE)
-    # Headers + CMake config (-dev), and the CMake config of each variant (-dev-db, -dev-as, -dev-op)
+    # Headers + CMake config (-dev), and the CMake config of each variant (-dev-db, -dev-as, -dev-op, and their -pruned)
     set(CPACK_PACKAGE_NAME "${PACKAGE_DEV}${CHANNEL}")
     set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Project libasmatic (headers/cmake)")
     set(CPACK_COMPONENTS_ALL headers)
@@ -385,7 +423,7 @@ elseif(LIBASMATIC_DEV_PACKAGE)
     set(CPACK_DEBIAN_HEADERS_PACKAGE_NAME "${CPACK_PACKAGE_NAME}")
     package_channel_conflict("" "${PACKAGE_DEV}")
 
-    foreach(variant db as op)
+    foreach(variant db as op db-pruned as-pruned op-pruned)
         string(TOUPPER "${variant}" VARIANT_UPPER)
         list(APPEND CPACK_COMPONENTS_ALL headers-${variant})
         set(CPACK_RPM_HEADERS-${VARIANT_UPPER}_PACKAGE_NAME "${PACKAGE_DEV}-${variant}${CHANNEL}")
@@ -408,22 +446,27 @@ else()
     set(CPACK_PACKAGE_NAME "${PACKAGE_LIB}-${VARIANT}${CHANNEL}") # file name base: <base>-<variant>-<version>-<system>-<component>
     set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Project libasmatic (${VARIANT_SUMMARY})")
 
-    # Library: libasmatic.a, libasmatic_debug.a, libasmatic_asan.a (installed side by side)
-    set(CPACK_COMPONENTS_ALL lib)
-    set(CPACK_RPM_LIB_PACKAGE_NAME "${PACKAGE_LIB}-${VARIANT}${CHANNEL}")
-    set(CPACK_DEBIAN_LIB_PACKAGE_NAME "${PACKAGE_LIB}-${VARIANT}${CHANNEL}")
-    set(CPACK_ARCH_LIB_PACKAGE_NAME "${PACKAGE_LIB}-${VARIANT}${CHANNEL}")
-    package_channel_conflict("LIB" "${PACKAGE_LIB}-${VARIANT}")
-    if(LIBASMATIC_PACKAGE_DEV)
-        set(CPACK_RPM_LIB_PACKAGE_REQUIRES "${PACKAGE_DEV}${CHANNEL} ${RPM_SAME_VERSION}, ${PACKAGE_DEV}-${VARIANT}${CHANNEL} ${RPM_SAME_VERSION}")
-        set(CPACK_DEBIAN_LIB_PACKAGE_DEPENDS "${PACKAGE_DEV}${CHANNEL} ${DEB_SAME_VERSION}, ${PACKAGE_DEV}-${VARIANT}${CHANNEL} ${DEB_SAME_VERSION}")
-        set(CPACK_ARCH_LIB_PACKAGE_DEPENDS "${PACKAGE_DEV}${CHANNEL}${ARCH_SAME_VERSION}" "${PACKAGE_DEV}-${VARIANT}${CHANNEL}${ARCH_SAME_VERSION}")
-    endif()
-    if(VARIANT STREQUAL "db")
-        set(CPACK_RPM_LIB_PACKAGE_SUGGESTS "gdb") # Suggests the installation of gdb along side the debug version
-        set(CPACK_DEBIAN_LIB_PACKAGE_SUGGESTS "gdb")
-        set(CPACK_ARCH_LIB_PACKAGE_OPTDEPENDS "gdb: debugging")
-    endif()
+    # Library: libasmatic.a, libasmatic_debug.a, libasmatic_asan.a and their -pruned (installed side by side)
+    set(CPACK_COMPONENTS_ALL lib lib-pruned)
+    foreach(PRUNED "" "-pruned")
+        set(COMPONENT "LIB${PRUNED}")
+        string(TOUPPER "${COMPONENT}" COMPONENT)
+        set(CPACK_RPM_${COMPONENT}_PACKAGE_NAME "${PACKAGE_LIB}-${VARIANT}${PRUNED}${CHANNEL}")
+        set(CPACK_DEBIAN_${COMPONENT}_PACKAGE_NAME "${PACKAGE_LIB}-${VARIANT}${PRUNED}${CHANNEL}")
+        set(CPACK_ARCH_${COMPONENT}_PACKAGE_NAME "${PACKAGE_LIB}-${VARIANT}${PRUNED}${CHANNEL}")
+        set(CPACK_ARCH_${COMPONENT}_PACKAGE_ARCHITECTURE "${CMAKE_SYSTEM_PROCESSOR}")
+        package_channel_conflict("${COMPONENT}" "${PACKAGE_LIB}-${VARIANT}${PRUNED}")
+        if(LIBASMATIC_PACKAGE_DEV)
+            set(CPACK_RPM_${COMPONENT}_PACKAGE_REQUIRES "${PACKAGE_DEV}${CHANNEL} ${RPM_SAME_VERSION}, ${PACKAGE_DEV}-${VARIANT}${PRUNED}${CHANNEL} ${RPM_SAME_VERSION}")
+            set(CPACK_DEBIAN_${COMPONENT}_PACKAGE_DEPENDS "${PACKAGE_DEV}${CHANNEL} ${DEB_SAME_VERSION}, ${PACKAGE_DEV}-${VARIANT}${PRUNED}${CHANNEL} ${DEB_SAME_VERSION}")
+            set(CPACK_ARCH_${COMPONENT}_PACKAGE_DEPENDS "${PACKAGE_DEV}${CHANNEL}${ARCH_SAME_VERSION}" "${PACKAGE_DEV}-${VARIANT}${PRUNED}${CHANNEL}${ARCH_SAME_VERSION}")
+        endif()
+        if(VARIANT STREQUAL "db")
+            set(CPACK_RPM_${COMPONENT}_PACKAGE_SUGGESTS "gdb") # Suggests the installation of gdb along side the debug version
+            set(CPACK_DEBIAN_${COMPONENT}_PACKAGE_SUGGESTS "gdb")
+            set(CPACK_ARCH_${COMPONENT}_PACKAGE_OPTDEPENDS "gdb: debugging")
+        endif()
+    endforeach()
 endif()
 
 # Arch (same names, channels and dependencies as the RPM / DEB, read by cmake/package/CPackArch.cmake)
@@ -433,7 +476,6 @@ set(CPACK_ARCH_PACKAGE_URL "https://github.com/TsukiNi22/libasmatic")
 set(CPACK_ARCH_PACKAGE_PACKAGER "${CPACK_PACKAGE_VENDOR} <${CPACK_PACKAGE_CONTACT}>")
 set(CPACK_ARCH_PACKAGE_LICENSE "MIT")
 set(CPACK_ARCH_PACKAGE_ARCHITECTURE "any") # global package & headers
-set(CPACK_ARCH_LIB_PACKAGE_ARCHITECTURE "${CMAKE_SYSTEM_PROCESSOR}")
 
 # RPM
 set(CPACK_RPM_PACKAGE_LICENSE "MIT")
