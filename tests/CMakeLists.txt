@@ -67,11 +67,17 @@ target_compile_options(start_program PRIVATE
 )
 target_link_options(start_program PRIVATE -nostdlib -nostartfiles -static)
 
+# Program started by the _start of the libc (crt1.o), linked with the library without _start (asmatic_pruned)
+add_executable(pruned_program pruned/program.cpp)
+set_target_properties(pruned_program PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}) # only used by the tests
+target_compile_options(pruned_program PRIVATE -fno-builtin -Wno-main)
+
 # =========================
 # Dependencies
 # =========================
 target_link_libraries(${TARGET} PRIVATE asmatic GTest::gtest GTest::gtest_main)
 target_link_libraries(start_program PRIVATE asmatic)
+target_link_libraries(pruned_program PRIVATE asmatic_pruned)
 target_include_directories(${TARGET} PRIVATE ${CMAKE_SOURCE_DIR}/include/asmatic-asm) # tools/constants.asm: %include "utils/limits.inc"
 target_compile_definitions(${TARGET} PRIVATE TESTS_START_PROGRAM="$<TARGET_FILE:start_program>")
 add_dependencies(${TARGET} start_program)
@@ -95,3 +101,7 @@ gtest_discover_tests(${TARGET})
 set(HEADERS_FLAGS -fsyntax-only -Wall -Wextra -Werror -I${CMAKE_SOURCE_DIR}/include -I${CMAKE_BINARY_DIR}/generated)
 add_test(NAME AsmaticH.BeforeTheStandardHeaders COMMAND ${CMAKE_CXX_COMPILER} -std=c++20 ${HEADERS_FLAGS} ${CMAKE_CURRENT_SOURCE_DIR}/headers/std.cpp)
 add_test(NAME AsmaticH.CompilesAsC COMMAND ${CMAKE_CXX_COMPILER} -x c -std=c11 ${HEADERS_FLAGS} ${CMAKE_CURRENT_SOURCE_DIR}/headers/c.c)
+
+# Library without _start: no symbol of the runtime, and a program of the libc linked with it
+add_test(NAME Pruned.NoRuntime COMMAND ${CMAKE_COMMAND} -DNM=${CMAKE_NM} -DLIB=$<TARGET_FILE:asmatic_pruned> -P ${CMAKE_CURRENT_SOURCE_DIR}/tools/pruned.cmake)
+add_test(NAME Pruned.LinksWithTheLibcStart COMMAND pruned_program)
