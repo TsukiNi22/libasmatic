@@ -1,34 +1,40 @@
 @PACKAGE_INIT@
 
-# Custom error message if the required variant isn't installed (packages lib@PACKAGE_LIB_TARGET@-db / -as / -op)
-set(_@TARGET@_package "lib@PACKAGE_LIB_TARGET@")
+# Variant of the build type (packages lib@PACKAGE_LIB_TARGET@-db / -as / -op, with _start, or their -pruned, without it)
 if(CMAKE_BUILD_TYPE STREQUAL "Asan")
-    if(NOT EXISTS "${CMAKE_CURRENT_LIST_DIR}/@TARGET@Targets-asan.cmake")
-        message(FATAL_ERROR
-            "The Asan version of @TARGET@ is not installed.\n"
-            "Please install the package '${_@TARGET@_package}-as'.\n"
-        )
-    endif()
-
+    set(_@TARGET@_mode "asan")
+    set(_@TARGET@_variant "as")
 elseif(CMAKE_BUILD_TYPE STREQUAL "Debug")
-    if(NOT EXISTS "${CMAKE_CURRENT_LIST_DIR}/@TARGET@Targets-debug.cmake")
-        message(FATAL_ERROR
-            "The Debug version of @TARGET@ is not installed.\n"
-            "Please install the package '${_@TARGET@_package}-db'.\n"
-        )
-    endif()
-
-#elseif(CMAKE_BUILD_TYPE STREQUAL "Optimized")
-else() # Default selection for noconfig
-    if(NOT EXISTS "${CMAKE_CURRENT_LIST_DIR}/@TARGET@Targets-optimized.cmake" AND NOT EXISTS "${CMAKE_CURRENT_LIST_DIR}/@TARGET@Targets-noconfig.cmake")
-        message(FATAL_ERROR
-            "The Optimized version of @TARGET@ is not installed.\n"
-            "Please install the package '${_@TARGET@_package}-op'.\n"
-        )
-    endif()
+    set(_@TARGET@_mode "debug")
+    set(_@TARGET@_variant "db")
+else() # Optimized, and the default selection for noconfig
+    set(_@TARGET@_mode "optimized")
+    set(_@TARGET@_variant "op")
 endif()
-unset(_@TARGET@_package)
 
-# Load and check tools
-include("${CMAKE_CURRENT_LIST_DIR}/@TARGET@Targets.cmake")
+# Load the installed tools: @TARGET@::@TARGET@ (with _start), @TARGET@::pruned (without _start)
+set(_@TARGET@_found OFF)
+foreach(_@TARGET@_export Targets PrunedTargets)
+    set(_@TARGET@_prefix "${CMAKE_CURRENT_LIST_DIR}/@TARGET@${_@TARGET@_export}")
+    if(EXISTS "${_@TARGET@_prefix}-${_@TARGET@_mode}.cmake"
+        OR (_@TARGET@_mode STREQUAL "optimized" AND EXISTS "${_@TARGET@_prefix}-noconfig.cmake"))
+        include("${_@TARGET@_prefix}.cmake")
+        set(_@TARGET@_found ON)
+    endif()
+endforeach()
+
+# Custom error message if the required variant isn't installed
+if(NOT _@TARGET@_found)
+    message(FATAL_ERROR
+        "The ${_@TARGET@_mode} version of @TARGET@ is not installed.\n"
+        "Please install the package 'lib@PACKAGE_LIB_TARGET@-${_@TARGET@_variant}' (@TARGET@::@TARGET@, with _start) "
+        "or 'lib@PACKAGE_LIB_TARGET@-${_@TARGET@_variant}-pruned' (@TARGET@::pruned, without _start).\n"
+    )
+endif()
+unset(_@TARGET@_found)
+unset(_@TARGET@_prefix)
+unset(_@TARGET@_export)
+unset(_@TARGET@_variant)
+unset(_@TARGET@_mode)
+
 check_required_components(@TARGET@)
