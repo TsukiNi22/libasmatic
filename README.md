@@ -10,7 +10,7 @@
 > [!TIP]
 > Documentation [TsukiNi22/libasmatic](https://tsukini22.github.io/libasmatic/docs/) (v0.5.1-pre).
 
-NASM x86-64 static library (`libasmatic.a`) with its own `_start` and `.inc` files.
+NASM x86-64 static library (`libasmatic.a`) with its own `_start` and `.inc` files, or without it (`libasmatic-pruned.a`).
 Standalone by design: no libc, no external library, not even a system `.so`.
 
 > I hope you like low-level programming. Take a deep breath if you can ._.
@@ -49,6 +49,7 @@ Build requirements (only needed for the [Quick Setup 1](#quick-setup---1-all)):
 
 > [!NOTE]
 > `<package_name>-pre` is the pre-release/unstable version, made obsolete by a stable one of the same version or higher.
+> `<package_name>-pruned` is the library without `_start` (`libasmatic[_<mode>]-pruned.a`), installable alongside the other one.
 
 | File Name | Content |
 | --------- | ------- |
@@ -58,6 +59,9 @@ Build requirements (only needed for the [Quick Setup 1](#quick-setup---1-all)):
 | `libasmatic-op` | Optimized library (`libasmatic.a`) |
 | `libasmatic-db` | Debug library with DWARF symbols (`libasmatic_debug.a`) |
 | `libasmatic-as` | Debug library for programs built with ASan (`libasmatic_asan.a`) |
+| `libasmatic-pruned` | Default packages without `_start` (`libasmatic-dev`, `libasmatic-op-pruned`) |
+| `libasmatic-op-pruned` / `-db-pruned` / `-as-pruned` | Same libraries without `_start` (`libasmatic-pruned.a`...) |
+| `libasmatic-dev-op-pruned` / `-db-pruned` / `-as-pruned` | CMake configuration of each variant without `_start` |
 
 ## Quick Setup - 1 (all)
 > Setup into `/usr/local`
@@ -78,7 +82,7 @@ sudo cmake --build $BUILD_DIR --target install_release --parallel $(nproc) # Deb
 ### Include
 ```cmake
 find_package(asmatic 0.5.1 CONFIG REQUIRED)
-target_link_libraries(<target> PRIVATE asmatic::asmatic)
+target_link_libraries(<target> PRIVATE asmatic::asmatic)   # or asmatic::pruned: without _start (one of them, same symbols)
 ```
 
 ```nasm
@@ -117,6 +121,7 @@ extern strlen
 
 > [!IMPORTANT]
 > `_start` replaces the one of the libc: link with `-nostartfiles` (gcc keeps `crt1.o`'s otherwise, silently).
+> `asmatic::pruned` has no `_start`, `exit*` or globals: it links with the `_start` of the libc.
 > Without a dynamic loader the program must not be a PIE (nothing relocates the init arrays).
 
 ### Without CMake
@@ -168,6 +173,7 @@ sudo dnf install libasmatic                               # or: apt install / pa
 | -------- | ------ |
 | `--install` | Also install the package |
 | `--pre` | Select the pre-release package (`libasmatic-pre`) |
+| `--pruned` | Select the package without `_start` (`libasmatic-pruned`) |
 | `--no-sudo` | Run without `sudo` (already root) |
 
 ## Usage
