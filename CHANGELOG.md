@@ -18,10 +18,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [pre-release]
+## [pre-release] (empty)
+
+## [v0.6.0-pre] - 2026-12-17
 ### Added
+- Library without `_start` (`libasmatic[_debug|_asan]-pruned.a`, target `asmatic::pruned`): no `_start`, `exit*`, `_argc`, `_argv`, `_environ`, `_auxv`, links with the `_start` of the libc
+- Packages `libasmatic-pruned`, `libasmatic-op-pruned` / `-db-pruned` / `-as-pruned` and `libasmatic-dev-op-pruned` / `-db-pruned` / `-as-pruned`, installable alongside the ones with `_start`
+- `setup.sh --pruned`: selects `libasmatic-pruned` (`libasmatic-pruned-pre` with `--pre`)
+- Tests: `Pruned.NoRuntime` (symbols of the pruned library), `Pruned.LinksWithTheLibcStart` (a libc program linked with it)
+- CI: `build-packages` checks the `-pruned` packages (RPM, DEB, Arch)
 - CI: `notify-docker-image` sends `libasmatic-released` to docker-image after a package publication (`ci`, `global`, `pruned` rebuilt)
 - Docs: the `pruned` Docker image (`ghcr.io/tsukini22/pruned`: static `nasm`, `ld`, `tcc`, `bash` and `libasmatic-pre`, from scratch)
+
+[v0.6.0-pre]: https://github.com/TsukiNi22/libasmatic/compare/v0.5.1-pre...v0.6.0-pre
 
 ## [v0.5.1-pre] - 2026-12-14
 ### Fixed
