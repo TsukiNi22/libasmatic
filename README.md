@@ -8,9 +8,9 @@
 </p>
 
 > [!TIP]
-> Documentation [TsukiNi22/libasmatic](https://tsukini22.github.io/libasmatic/docs/) (v0.5.1-pre).
+> Documentation [TsukiNi22/libasmatic](https://tsukini22.github.io/libasmatic/docs/) (v0.6.0-pre).
 
-NASM x86-64 static library (`libasmatic.a`) with its own `_start` and `.inc` files, or without it (`libasmatic-pruned.a`).
+NASM x86-64 static library (`libasmatic.a`) with its own `_start`, or without it (`libasmatic-pruned.a`).
 Standalone by design: no libc, no external library, not even a system `.so`.
 
 > I hope you like low-level programming. Take a deep breath if you can ._.
@@ -81,7 +81,7 @@ sudo cmake --build $BUILD_DIR --target install_release --parallel $(nproc) # Deb
 
 ### Include
 ```cmake
-find_package(asmatic 0.5.1 CONFIG REQUIRED)
+find_package(asmatic 0.6.0 CONFIG REQUIRED)
 target_link_libraries(<target> PRIVATE asmatic::asmatic)   # or asmatic::pruned: without _start (one of them, same symbols)
 ```
 
@@ -121,8 +121,10 @@ extern strlen
 
 > [!IMPORTANT]
 > `_start` replaces the one of the libc: link with `-nostartfiles` (gcc keeps `crt1.o`'s otherwise, silently).
-> `asmatic::pruned` has no `_start`, `exit*` or globals: it links with the `_start` of the libc.
 > Without a dynamic loader the program must not be a PIE (nothing relocates the init arrays).
+
+> [!NOTE]
+> `asmatic::pruned` has no `_start`, `exit*` or globals: it links with the `_start` of the libc.
 
 ### Without CMake
 > Only `bin/`: no package needed

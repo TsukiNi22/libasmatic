@@ -6,7 +6,7 @@ endif()
 if(NOT DEFINED CMAKE_ASM_NASM_COMPILER AND EXISTS ${CMAKE_SOURCE_DIR}/bin/nasm)
     set(CMAKE_ASM_NASM_COMPILER ${CMAKE_SOURCE_DIR}/bin/nasm) # Static nasm of the repository (bin/README.md), -DCMAKE_ASM_NASM_COMPILER wins
 endif()
-project(${TARGET} VERSION 0.5.1 LANGUAGES ASM_NASM)
+project(${TARGET} VERSION 0.6.0 LANGUAGES ASM_NASM)
 
 # =========================
 # Options
