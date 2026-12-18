@@ -114,9 +114,11 @@ extern strlen
 | `call_array`, `call_rarray` | `rdi` = array ended by `NULL` | calls each pointer, in order / reversed |
 | `call_array_`, `call_rarray_` | `rdi` = start, `rsi` = end | same on the range `[start, end)` (init / fini arrays) |
 | `call_array2_`, `call_rarray2_` | + `rdx` = n | same, with `n` stack arguments per call |
-| `_start` | - | preinit / init arrays, `main(argc, argv, envp, auxv)`, fini array (reversed), `exit_group` |
-| `exit` | `rdi` = code (low byte kept) | fini array, then `exit_group(code)` |
-| `exit0`, `exit1`, `exit2` | - | from any function: before init / main, after fini |
+| `_start` | - | preinit / init arrays, `main(argc, argv, envp, auxv)`, atexit functions, fini array (both reversed), `exit_group` |
+| `exit` | `rdi` = code (low byte kept) | atexit functions, fini array, then `exit_group(code)` |
+| `exit0`, `exit1`, `exit2`, `exit3` | - | from any function: before init / main, after the atexit functions, after fini |
+| `_exit` | `rdi` = code (low byte kept) | `exit_group(code)` at once (atexit and fini skipped) |
+| `atexit` | `rdi` = function | registers it (32 at most), run last first before fini: `0`, `-1` when `NULL` or full |
 | `_argc`, `_argv`, `_environ`, `_auxv` | - | globals set by `_start` before the init arrays |
 
 > [!IMPORTANT]
