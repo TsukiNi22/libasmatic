@@ -82,8 +82,8 @@ call_range2_: ; rdi = array_start, rsi = array_end, rdx = number of arguments to
     mov rbp, rsp
 
     ; skip over the stack alloc if there is less or 6 arguments to get
-    cmp r14d, REG_ARGS_MAX
-    jle .skip
+    cmp r14, REG_ARGS_MAX
+    jbe .skip
 
     ; compute the place neede in the stack
     lea r10d, [r14 - REG_ARGS_MAX]
@@ -149,8 +149,8 @@ call_range2_: ; rdi = array_start, rsi = array_end, rdx = number of arguments to
 set_args: ; r14 = args number, r15 = start of the args in stack
 
     ; check if the args number is only 6 or less in size
-    cmp r14d, REG_ARGS_MAX
-    jle .reg
+    cmp r14, REG_ARGS_MAX
+    jbe .reg
 
     ; only for the arguments after the 6th (thoses who goes in the stack)
 
