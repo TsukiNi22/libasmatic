@@ -8,7 +8,7 @@
 ; ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 ;
 ;Edition:
-;**  14/12/2026 by Tsukini
+;**  18/12/2026 by Tsukini
 ;
 ;File Name:
 ;**  start.asm
@@ -18,6 +18,7 @@
 ;**  (argc, argv, envp, auxv), the fini array, then exit_group.
 ;**************************************************************;
 
+%include "exception/define.inc"
 %include "system/call.inc"
 %include "system/define.inc"
 %include "utils/define.inc"
@@ -25,32 +26,50 @@
 
 default rel
 
-section .bss
+; constant used by the atexit function
+ATEXIT_MAX equ 32
+
+section .bss align=8
     ; program arguments
-    global _argc, _argv, _environ, _auxv
+    global _argc:data PTR_SIZE
+    global _argv:data PTR_SIZE
+    global _environ:data PTR_SIZE
+    global _auxv:data PTR_SIZE
     _argc: resq 1    ; number of arguments
     _argv: resq 1    ; char **, ended by NULL
     _environ: resq 1 ; char **, ended by NULL
     _auxv: resq 1    ; pairs (type, value), ended by AT_NULL
 
+    ; atexit (executed after main and before fini)
+    __prefini_array_start: resq ATEXIT_MAX
+    __prefini_array_end: resq 1
+
     ; exit
     _code: resb 1 ; exit code of main (always 0 before main call, a promise)
+    _origin: resb 1 ; allow origin dection (0 == here, 1 == call) -> only used with _exit
 
 section .text
-    global _start ; entry point
+    global _start:function ; entry point
+
+    ; fill the prefini array (runtime)
+    global atexit:function
 
     ; controled exit point
     global exit:function  ; exit after main
+    global _exit:function ; direct exit (same has ~exit3)
     global exit0:function ; exit before main (skip preinit)
     global exit1:function ; exit before main (skip init)
-    global exit2:function ; exit after main (skip fini)
+    global exit2:function ; exit after main (skip prefini)
+    global exit3:function ; exit after main (skip fini)
     exit  equ _start.exit
+    _exit equ _start._exit
     exit0 equ _start.exit0
     exit1 equ _start.exit1
     exit2 equ _start.exit2
+    exit3 equ _start.exit3
 
     ; include
-    extern arraylen ; array/len
+    extern arraylen     ; array/len
     extern call_rarray_ ; array/call
     extern call_array2_ ; array/call
 
@@ -85,6 +104,13 @@ section .text
 
 _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out: none (exit)
     xor ebp, ebp ; ABI (Linux, x86-64)
+
+    ; init the prefini functions array
+    lea rax, [__prefini_array_start]
+    mov [__prefini_array_end], rax
+
+    ; init the origin
+    mov byte [_origin], 1 ; init to 1 if it's switched to 0 then the flow wasn't comming from a call
 
     ; save r12-15 even if there should be no call before
     push r12
@@ -156,9 +182,24 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
 
     mov dil, al ; store the main exit value
 
-.exit: ; controled exit point (collable from external function)
+.exit: ; dil = code | controled exit point (collable from external function)
 
     mov [_code], dil ; set the exit code (based on the first arg of exit or the main return)
+
+    push rbp
+    mov rbp, rsp
+
+    salignz
+
+    ; exec preinit (atexit)
+    lea rdi, [__prefini_array_start]
+    mov rsi, [__prefini_array_end] ; since it's a custom array the methods is a bit different
+    call call_rarray_
+
+    mov rsp, rbp
+    pop rbp
+
+.exit2: ; controled exit point (collable from external function)
 
     push rbp
     mov rbp, rsp
@@ -173,7 +214,20 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
     mov rsp, rbp
     pop rbp
 
-.exit2: ; controled exit point (collable from external function)
+    ; allow the dection to know the orign of the next instruction (from here or call)
+    mov byte [_origin], 0
+
+._exit: ; dil = code | controled exit point (collable from external function)
+
+    ; detect the flow origin
+    mov r10b, [_origin]
+    test r10b, r10b
+    jz .exit3 ; skip over the code's value override (if it's not from call|jmp _exit)
+
+    ; set the new exit code
+    mov [_code], dil
+
+.exit3: ; controled exit point (collable from external function)
 
     ; recuperate the main exit value
     movzx edi, byte [_code] ; only the 8 lower bits are used (for security reset all the other bits to 0)
@@ -184,3 +238,28 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
 
     ; if this is reach idk how and why, something dark is happening here O_o
     ud2 ; should never be able to execute that instruction
+
+atexit: ; rdi = function ptr -> void (*)(void)
+
+    ; check the ptr
+    test rdi, rdi
+    jz .error
+
+    ; check the size of the array
+    mov r10, [__prefini_array_end]
+    lea r11, [__prefini_array_start + ATEXIT_MAX * PTR_SIZE]
+    cmp r10, r11
+    jae .error
+
+    ; store the ptr
+    mov [r10], rdi
+    add r10, PTR_SIZE
+    mov [__prefini_array_end], r10
+
+.exit: ; label not used but only here for separation
+    xor eax, eax
+    ret
+
+.error:
+    mov rax, KO
+    ret

@@ -17,10 +17,11 @@ File Description:
 ##  Unit tests of _start (src/asmatic/start.asm): runs tests/start/program.cpp
 ##  (linked without libc) and checks the order of the arrays, the arguments,
 ##  the globals, the stack alignment, the exit code and the exit points
-##  (exit0, exit1, exit, exit2) called from each step
+##  (exit0, exit1, exit, exit2, exit3, _exit) called from each step, atexit
 \**************************************************************/
 
 #include <gtest/gtest.h>
+#include <sys/syscall.h>
 #include <sys/wait.h>
 #include <unistd.h>
 #include <ostream>
@@ -62,7 +63,7 @@ static ProgramResult runProgram(std::vector<std::string> args, std::vector<std::
         close(fds[0]);
         close(fds[1]);
         (void) execve(TESTS_START_PROGRAM, argv.data(), envp.data()); // returns only on error
-        _exit(127);
+        syscall(SYS_exit_group, 127); // not _exit: the one of libasmatic would pull its _start into the tests
     }
     close(fds[1]);
 
@@ -181,9 +182,17 @@ INSTANTIATE_TEST_SUITE_P(Start, StartExitPoints, ::testing::Values(
     ExitCase{"main-code7", "P1 P2 I1 I2 M F2 F1", 7},             // exit code instead of the return of main
     ExitCase{"main-code300", "P1 P2 I1 I2 M F2 F1", 300 & 0xff},  // low byte only
     ExitCase{"main-code256", "P1 P2 I1 I2 M F2 F1", 0},           // low byte 0: success
-    ExitCase{"preinit-exit2", "P1 ", 0},                          // fini skipped, 0 before main
-    ExitCase{"main-exit2", "P1 P2 I1 I2 M ", 0},                  // main never returned: code still 0
-    ExitCase{"fini-exit2", "P1 P2 I1 I2 M F2 ", 42}               // rest of fini skipped, code of main kept
+    ExitCase{"preinit-exit2", "P1 F2 F1", 0},                     // atexit skipped, fini run, 0 before main
+    ExitCase{"main-exit2", "P1 P2 I1 I2 M F2 F1", 0},             // main never returned: code still 0
+    ExitCase{"preinit-exit3", "P1 ", 0},                          // atexit and fini skipped, 0 before main
+    ExitCase{"main-exit3", "P1 P2 I1 I2 M ", 0},                  // main never returned: code still 0
+    ExitCase{"fini-exit3", "P1 P2 I1 I2 M F2 ", 42},              // rest of fini skipped, code of main kept
+    ExitCase{"main-quick5", "P1 P2 I1 I2 M ", 5},                 // _exit: code given, atexit and fini skipped
+    ExitCase{"main-atexit", "P1 P2 I1 I2 M A2 A1 F2 F1", 42},     // last registered first, before fini
+    ExitCase{"preinit-atexit", "P1 P2 I1 I2 M A2 A1 F2 F1", 42},  // registered before main
+    ExitCase{"main-atexit-code5", "P1 P2 I1 I2 M A2 A1 F2 F1", 5}, // exit runs them too
+    ExitCase{"main-atexit-exit2", "P1 P2 I1 I2 M F2 F1", 0},      // exit2 skips them
+    ExitCase{"main-atexit-full", "P1 P2 I1 I2 M aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaF2 F1", 42} // 32 slots, the 33rd refused
 ), [](const ::testing::TestParamInfo<ExitCase>& info)
 {
     std::string name = info.param.scenario;

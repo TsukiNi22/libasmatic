@@ -70,7 +70,7 @@ File Description:
 /* Start */
 #ifdef _Start
     // -> Exit points and globals of _start (the environment, the auxiliary vector...)
-    #include "start.h" // exit, exit0, exit1, exit2, _argc, _argv, _environ, _auxv
+    #include "start.h" // exit, exit0, exit1, exit2, exit3, _exit, atexit, _argc, _argv, _environ, _auxv
 #endif
 
 /* String */

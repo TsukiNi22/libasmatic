@@ -18,7 +18,8 @@ File Description:
 ##  run by tests/start/start.cpp: writes the trace of the preinit / init / main /
 ##  fini calls and of what they received, main returns 42.
 ##  ASMATIC_EXIT=<step>-<action> in the environment: the step (preinit, init,
-##  main, fini) calls an exit point (exit0, exit1, exit1-odd, exit2) or exit(n) (code<n>)
+##  main, fini) calls an exit point (exit0, exit1, exit1-odd, exit2, exit3), exit(n)
+##  (code<n>), _exit(n) (quick<n>) or registers atexit functions (atexit...)
 \**************************************************************/
 
 // xstyle: ignore-file CPP-THIS (_argc / _argv are the globals of _start, not members)
@@ -86,6 +87,45 @@ namespace {
         __builtin_unreachable();
     }
 
+    void checkAligned(const char* tag); // defined with the steps
+
+    /* the functions registered by atexit (run before the fini array, last registered first) */
+    void atexit1(void)
+    {
+        checkAligned("A1");
+        add("A1 ");
+    }
+
+    void atexit2(void)
+    {
+        checkAligned("A2");
+        add("A2 ");
+    }
+
+    void atexitFill(void)
+    {
+        add("a");
+    }
+
+    // registers atexit1 then atexit2, a NULL function must be refused
+    void registerAtexit(void)
+    {
+        if (atexit(nullptr) != ASMATIC_KO)
+            add("!null ");
+        if (atexit(atexit1) != ASMATIC_OK || atexit(atexit2) != ASMATIC_OK)
+            add("!atexit ");
+    }
+
+    // fills the 32 slots, the 33rd must be refused
+    void fillAtexit(void)
+    {
+        for (int i = 0; i < 32; ++i)
+            if (atexit(atexitFill) != ASMATIC_OK)
+                add("!atexit ");
+        if (atexit(atexitFill) != ASMATIC_KO)
+            add("!full ");
+    }
+
     // calls the exit point of the scenario when it targets this step, returns otherwise
     void runScenario(const char* step)
     {
@@ -100,9 +140,27 @@ namespace {
             exit1();
         if (same(action, "exit1-odd"))
             exit1Odd();
-        if (same(action, "exit2")) {
-            flush(); // the fini array (which writes the trace) is skipped
+        if (same(action, "exit2"))
             exit2();
+        if (same(action, "exit3")) {
+            flush(); // the fini array (which writes the trace) is skipped
+            exit3();
+        }
+        if (same(action, "atexit"))
+            registerAtexit();
+        if (same(action, "atexit-full"))
+            fillAtexit();
+        if (same(action, "atexit-exit2")) {
+            registerAtexit();
+            exit2();
+        }
+        if (const char* code = after(action, "atexit-code"); code != nullptr) {
+            registerAtexit();
+            exit(*code - '0');
+        }
+        if (const char* code = after(action, "quick"); code != nullptr) {
+            flush(); // the atexit functions and the fini array are skipped
+            _exit(*code - '0');
         }
         if (const char* code = after(action, "code"); code != nullptr) {
             int value = 0;

@@ -8,7 +8,7 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-##  11/12/2026 by Tsukini
+##  18/12/2026 by Tsukini
 
 File Name:
 ##  @file start.h
@@ -34,10 +34,15 @@ ASMATIC_BEGIN_C
 
 /* controlled exit points of _start (labels inside _start, never return: the next steps of _start run from the stack of the caller) */
 /* exit code: only the low byte is kept (code & 0xff), the one of main / exit, 0 before main */
-void exit(int code) ASMATIC_NOTHROW ASMATIC_NORETURN; // keeps code as the exit code, then the fini array (last to first) and exit_group
-void exit0(void) ASMATIC_NOTHROW ASMATIC_NORETURN; // jumps before the init array: init, main, fini, exit_group (preinit skipped)
-void exit1(void) ASMATIC_NOTHROW ASMATIC_NORETURN; // jumps before main: main, fini, exit_group (preinit & init skipped)
-void exit2(void) ASMATIC_NOTHROW ASMATIC_NORETURN; // jumps after the fini array: exit_group with the current exit code (fini skipped)
+void exit(int code) ASMATIC_NOTHROW ASMATIC_NORETURN; // keeps code as the exit code, then the atexit functions, the fini array (last to first) and exit_group
+void exit0(void) ASMATIC_NOTHROW ASMATIC_NORETURN; // jumps before the init array: init, main, atexit, fini, exit_group (preinit skipped)
+void exit1(void) ASMATIC_NOTHROW ASMATIC_NORETURN; // jumps before main: main, atexit, fini, exit_group (preinit & init skipped)
+void exit2(void) ASMATIC_NOTHROW ASMATIC_NORETURN; // jumps after the atexit functions: the fini array, then exit_group with the current exit code (atexit skipped)
+void exit3(void) ASMATIC_NOTHROW ASMATIC_NORETURN; // jumps to exit_group with the current exit code (atexit & fini skipped)
+void _exit(int code) ASMATIC_NORETURN; // exit_group at once (atexit & fini skipped), same as exit3: code is not stored yet, the current exit code is used; no noexcept: same declaration as <unistd.h>
+
+/* functions run at the exit (main returned or exit called), before the fini array, last registered first */
+int atexit(void (*function)(void)) ASMATIC_NOTHROW; // registers function (32 at most): ASMATIC_OK, ASMATIC_KO when NULL or full
 
 /* globals written by _start before the init arrays */
 extern long _argc;           // number of arguments
