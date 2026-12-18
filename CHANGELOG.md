@@ -18,7 +18,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [pre-release] (empty)
+## [pre-release]
+### Changed
+- **[MAJOR]** `exit2`: jumps after the atexit functions, the fini array is now run (the old `exit2`, fini skipped, is `exit3`)
+- `_start`: the atexit functions run after `main` / `exit`, before the fini array (last registered first)
+- Global symbols typed with their ELF size: functions `:function`, variables `:data N` (`_argc`, `_argv`, `_environ`, `_auxv`, the test tools)
+
+### Fixed
+- `call_array2_` / `call_rarray2_`: the argument count compared unsigned on 64 bits (`jbe` on `r14`, a signed 32 bits `jle` on `r14d` before)
+- `.bss` of `_start` and of the ABI probes aligned on 8 (NASM gives it 4)
+
+### Added
+- `atexit(function)`: registers up to 32 functions run at the exit (`ASMATIC_OK`, `ASMATIC_KO` when `NULL` or full)
+- `exit3` (atexit functions and fini skipped) and `_exit(code)` (`exit_group(code)` at once), declared in `start.h`
+- `ASMATIC_THREAD_LOCAL` in `define.h` (`thread_local` in C++, `_Thread_local` in C)
+- Tests: `exit2`, `exit3`, `_exit`, `atexit` (order, `exit` code, skipped by `exit2`, `NULL` refused, 33rd refused)
 
 ## [v0.6.0-pre] - 2026-12-17
 ### Added
