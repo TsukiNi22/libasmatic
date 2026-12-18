@@ -36,7 +36,7 @@ ENTRY_SIZE  equ 11 * 8
 LOG_MAX     equ 64
 STACK_SEEN  equ 3
 
-section .bss
+section .bss align=8
     global tests_log:data (ENTRY_SIZE * LOG_MAX)
     global tests_log_len:data 8
     global tests_garble:data 8
