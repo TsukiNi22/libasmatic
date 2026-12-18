@@ -37,6 +37,13 @@ File Description:
     /* function that never returns (exit & co) */
     #define ASMATIC_NORETURN __attribute__((noreturn))
 
+    /* thread local variable (one copy per thread: the exception status) */
+    #ifdef __cplusplus
+        #define ASMATIC_THREAD_LOCAL thread_local // C++11
+    #else
+        #define ASMATIC_THREAD_LOCAL _Thread_local // C11
+    #endif
+
     /* return codes (same values as asmatic-asm/exception/define.inc) */
     #define ASMATIC_OK 0    // success
     #define ASMATIC_KO (-1) // error, should always be at -1 (a promise)
