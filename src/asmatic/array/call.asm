@@ -25,10 +25,10 @@
 default rel
 
 section .text
-    global call_array
-    global call_array_
-    global call_rarray
-    global call_rarray_
+    global call_array:function
+    global call_array_:function
+    global call_rarray:function
+    global call_rarray_:function
 
     ; include
     extern arraylen ; array/len

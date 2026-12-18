@@ -8,7 +8,7 @@
 ; ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 ;
 ;Edition:
-;**  11/12/2026 by Tsukini
+;**  18/12/2026 by Tsukini
 ;
 ;File Name:
 ;**  call2.asm
@@ -27,8 +27,8 @@
 default rel
 
 section .text
-    global call_array2_
-    global call_rarray2_
+    global call_array2_:function
+    global call_rarray2_:function
 
 ; check for null or empty
 %macro _check 0

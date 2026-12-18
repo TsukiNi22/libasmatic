@@ -23,7 +23,7 @@
 default rel
 
 section .text
-    global arraylen  ; len of simple array
+    global arraylen:function ; len of simple array
 
 arraylen: ; rdi = ptr, rsi = item size
     or rax, KO

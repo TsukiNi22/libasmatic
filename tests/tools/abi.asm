@@ -37,7 +37,9 @@ LOG_MAX     equ 64
 STACK_SEEN  equ 3
 
 section .bss
-    global tests_log, tests_log_len, tests_garble
+    global tests_log:data (ENTRY_SIZE * LOG_MAX)
+    global tests_log_len:data 8
+    global tests_garble:data 8
     tests_log: resb ENTRY_SIZE * LOG_MAX ; one entry per probe call
     tests_log_len: resq 1                ; number of entries
     tests_garble: resq 1                 ; number of stack arguments the probes overwrite (the callee owns them)
@@ -45,8 +47,8 @@ section .bss
     call_rsp: resq 1                     ; rsp just before the call
 
 section .text
-    global tests_call
-    global tests_probe0, tests_probe1, tests_probe2, tests_probe3
+    global tests_call:function
+    global tests_probe0:function, tests_probe1:function, tests_probe2:function, tests_probe3:function
 
 ; magic values of the callee-saved registers
 %define MAGIC_RBX 0x1111111111111111

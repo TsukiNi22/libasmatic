@@ -23,7 +23,7 @@
 default rel
 
 section .text
-    global strlen
+    global strlen:function
 
 strlen: ; rdi = array
     or rax, KO

@@ -43,7 +43,7 @@ enum tests, TESTS_ENUM_D
 ; one qword per constant: tests_inc_<NAME>
 %macro export 1-*
     %rep %0
-        global tests_inc_%1
+        global tests_inc_%1:data QWORD_SIZE
         tests_inc_%1: dq %1
         %rotate 1
     %endrep
