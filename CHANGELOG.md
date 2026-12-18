@@ -18,7 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [pre-release]
+## [pre-release] (empty)
+
+## [v0.7.0-pre] - 2026-12-18
 ### Changed
 - **[MAJOR]** `exit2`: jumps after the atexit functions, the fini array is now run (the old `exit2`, fini skipped, is `exit3`)
 - `_start`: the atexit functions run after `main` / `exit`, before the fini array (last registered first)
@@ -33,6 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `exit3` (atexit functions and fini skipped) and `_exit(code)` (`exit_group(code)` at once), declared in `start.h`
 - `ASMATIC_THREAD_LOCAL` in `define.h` (`thread_local` in C++, `_Thread_local` in C)
 - Tests: `exit2`, `exit3`, `_exit`, `atexit` (order, `exit` code, skipped by `exit2`, `NULL` refused, 33rd refused)
+
+[v0.7.0-pre]: https://github.com/TsukiNi22/libasmatic/compare/v0.6.0-pre...v0.7.0-pre
 
 ## [v0.6.0-pre] - 2026-12-17
 ### Added
