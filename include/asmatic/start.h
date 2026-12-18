@@ -39,7 +39,7 @@ void exit0(void) ASMATIC_NOTHROW ASMATIC_NORETURN; // jumps before the init arra
 void exit1(void) ASMATIC_NOTHROW ASMATIC_NORETURN; // jumps before main: main, atexit, fini, exit_group (preinit & init skipped)
 void exit2(void) ASMATIC_NOTHROW ASMATIC_NORETURN; // jumps after the atexit functions: the fini array, then exit_group with the current exit code (atexit skipped)
 void exit3(void) ASMATIC_NOTHROW ASMATIC_NORETURN; // jumps to exit_group with the current exit code (atexit & fini skipped)
-void _exit(int code) ASMATIC_NORETURN; // exit_group at once (atexit & fini skipped), same as exit3: code is not stored yet, the current exit code is used; no noexcept: same declaration as <unistd.h>
+void _exit(int code) ASMATIC_NORETURN; // exit_group at once (atexit & fini skipped), like exit3 but with code as the exit code; no noexcept: same declaration as <unistd.h>
 
 /* functions run at the exit (main returned or exit called), before the fini array, last registered first */
 int atexit(void (*function)(void)) ASMATIC_NOTHROW; // registers function (32 at most): ASMATIC_OK, ASMATIC_KO when NULL or full

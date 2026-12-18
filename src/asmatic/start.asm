@@ -191,7 +191,7 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
 
     salignz
 
-    ; exec preinit (atexit)
+    ; exec prefini (atexit)
     lea rdi, [__prefini_array_start]
     mov rsi, [__prefini_array_end] ; since it's a custom array the methods is a bit different
     call call_rarray_
