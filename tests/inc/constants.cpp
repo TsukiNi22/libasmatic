@@ -8,7 +8,7 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-##  @date 11/12/2026 by @author Tsukini
+##  @date 26/12/2026 by @author Tsukini
 
 File Name:
 ##  @file constants.cpp
@@ -47,7 +47,7 @@ extern "C" {
         INC(INT8_SIGN_BIT), INC(INT16_SIGN_BIT), INC(INT32_SIGN_BIT), INC(INT64_SIGN_BIT),
         INC(LOW8_MASK), INC(HIGH8_MASK), INC(LOW16_MASK), INC(HIGH16_MASK), INC(LOW32_MASK), INC(HIGH32_MASK),
         INC(null), INC(NULL), INC(false), INC(true), INC(FALSE), INC(TRUE), INC(eof), INC(EOF),
-        INC(ASCII_NUL), INC(ASCII_SOH), INC(ASCII_STX), INC(ASCII_ETX), INC(ASCII_EOT), INC(ASCII_ENQ), INC(ASCII_ACK), INC(ASCII_BEL),
+        INC(ASCII_NULL), INC(ASCII_SOH), INC(ASCII_STX), INC(ASCII_ETX), INC(ASCII_EOT), INC(ASCII_ENQ), INC(ASCII_ACK), INC(ASCII_BEL),
         INC(ASCII_BS), INC(ASCII_HT), INC(ASCII_LF), INC(ASCII_VT), INC(ASCII_FF), INC(ASCII_CR), INC(ASCII_SO), INC(ASCII_SI),
         INC(ASCII_DLE), INC(ASCII_DC1), INC(ASCII_DC2), INC(ASCII_DC3), INC(ASCII_DC4), INC(ASCII_NAK), INC(ASCII_SYN), INC(ASCII_ETB),
         INC(ASCII_CAN), INC(ASCII_EM), INC(ASCII_SUB), INC(ASCII_ESC), INC(ASCII_FS), INC(ASCII_GS), INC(ASCII_RS), INC(ASCII_US),
@@ -167,20 +167,25 @@ TEST(UtilsDefineInc, Masks) {
     EXPECT_EQ(INC(LOW32_MASK) | INC(HIGH32_MASK), UINT64_MAX);
 }
 
-TEST(UtilsDefineInc, NullBooleansAndEof) {
+TEST(UtilsDefineInc, NullAndBooleans) {
     EXPECT_EQ(INC(NULL), reinterpret_cast<uint64_t>(nullptr));
     EXPECT_EQ(INC(null), INC(NULL));
     EXPECT_EQ(INC(FALSE), static_cast<uint64_t>(false));
     EXPECT_EQ(INC(TRUE), static_cast<uint64_t>(true));
     EXPECT_EQ(INC(false), INC(FALSE));
     EXPECT_EQ(INC(true), INC(TRUE));
+}
+
+/* ------------------------------- utils/ascii.inc ------------------------------- */
+
+TEST(UtilsAsciiInc, Eof) {
     EXPECT_EQ(sig(INC(EOF)), EOF);
     EXPECT_EQ(INC(eof), INC(EOF));
 }
 
-TEST(UtilsDefineInc, AsciiControlCharacters) {
+TEST(UtilsAsciiInc, ControlCharacters) {
     const uint64_t codes[] = {
-        INC(ASCII_NUL), INC(ASCII_SOH), INC(ASCII_STX), INC(ASCII_ETX), INC(ASCII_EOT), INC(ASCII_ENQ), INC(ASCII_ACK), INC(ASCII_BEL),
+        INC(ASCII_NULL), INC(ASCII_SOH), INC(ASCII_STX), INC(ASCII_ETX), INC(ASCII_EOT), INC(ASCII_ENQ), INC(ASCII_ACK), INC(ASCII_BEL),
         INC(ASCII_BS), INC(ASCII_HT), INC(ASCII_LF), INC(ASCII_VT), INC(ASCII_FF), INC(ASCII_CR), INC(ASCII_SO), INC(ASCII_SI),
         INC(ASCII_DLE), INC(ASCII_DC1), INC(ASCII_DC2), INC(ASCII_DC3), INC(ASCII_DC4), INC(ASCII_NAK), INC(ASCII_SYN), INC(ASCII_ETB),
         INC(ASCII_CAN), INC(ASCII_EM), INC(ASCII_SUB), INC(ASCII_ESC), INC(ASCII_FS), INC(ASCII_GS), INC(ASCII_RS), INC(ASCII_US),
@@ -192,7 +197,7 @@ TEST(UtilsDefineInc, AsciiControlCharacters) {
     EXPECT_EQ(INC(ASCII_DEL), 127u);
 
     // the escapes of C
-    EXPECT_EQ(INC(ASCII_NUL), static_cast<uint64_t>('\0'));
+    EXPECT_EQ(INC(ASCII_NULL), static_cast<uint64_t>('\0'));
     EXPECT_EQ(INC(ASCII_BEL), static_cast<uint64_t>('\a'));
     EXPECT_EQ(INC(ASCII_BS), static_cast<uint64_t>('\b'));
     EXPECT_EQ(INC(ASCII_HT), static_cast<uint64_t>('\t'));

@@ -8,13 +8,13 @@
 ; ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 ;
 ;Edition:
-;**  11/12/2026 by Tsukini
+;**  26/12/2026 by Tsukini
 ;
 ;File Name:
 ;**  constants.asm
 ;
 ;File Description:
-;**  Every constant of the .inc files (except the exception part) exported as
+;**  Every constant of the .inc files (except exception/exception.inc) exported as
 ;**  a qword tests_inc_<NAME>, read by the unit tests (tests/inc/constants.cpp).
 ;**  The enum macros of utils/enum.inc are exported the same way.
 ;**************************************************************;
@@ -25,11 +25,13 @@
 %include "system/call.inc"
 %include "system/define.inc"
 %include "system/limits.inc"
+%include "utils/ascii.inc"
 %include "utils/define.inc"
 %include "utils/enum.inc"
 %include "utils/limits.inc"
 
 ; exported a second time: the include guards must skip them
+%include "utils/ascii.inc"
 %include "utils/define.inc"
 %include "utils/limits.inc"
 
@@ -70,8 +72,11 @@ section .rodata
     export BYTE_SIZE, WORD_SIZE, DWORD_SIZE, QWORD_SIZE, PTR_SIZE
     export INT8_SIGN_BIT, INT16_SIGN_BIT, INT32_SIGN_BIT, INT64_SIGN_BIT
     export LOW8_MASK, HIGH8_MASK, LOW16_MASK, HIGH16_MASK, LOW32_MASK, HIGH32_MASK
-    export null, NULL, false, true, FALSE, TRUE, eof, EOF
-    export ASCII_NUL, ASCII_SOH, ASCII_STX, ASCII_ETX, ASCII_EOT, ASCII_ENQ, ASCII_ACK, ASCII_BEL
+    export null, NULL, false, true, FALSE, TRUE
+
+    ; utils/ascii.inc
+    export eof, EOF
+    export ASCII_NULL, ASCII_SOH, ASCII_STX, ASCII_ETX, ASCII_EOT, ASCII_ENQ, ASCII_ACK, ASCII_BEL
     export ASCII_BS, ASCII_HT, ASCII_LF, ASCII_VT, ASCII_FF, ASCII_CR, ASCII_SO, ASCII_SI
     export ASCII_DLE, ASCII_DC1, ASCII_DC2, ASCII_DC3, ASCII_DC4, ASCII_NAK, ASCII_SYN, ASCII_ETB
     export ASCII_CAN, ASCII_EM, ASCII_SUB, ASCII_ESC, ASCII_FS, ASCII_GS, ASCII_RS, ASCII_US, ASCII_DEL
