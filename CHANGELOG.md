@@ -18,7 +18,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [pre-release] (empty)
+## [pre-release]
+### Changed
+- **[MAJOR]** `EOF` and the `ASCII_*` characters moved from `utils/define.inc` to `utils/ascii.inc`
+- **[MAJOR]** `ASCII_NUL` renamed `ASCII_NULL`
+- **[MAJOR]** `exit`, `exit0`, `exit1`, `exit2`: panic (message on stderr, exit code 3) when their step has already started, an endless loop before
+
+### Fixed
+- The `.inc` files including another one were not found with `-I <prefix>/include` only: CMake now also gives `<prefix>/include/asmatic-asm` to NASM, the README gives both
+- Tests: Asan link (the `_start` of the library clashed with the one of the libc)
+
+### Added
+- `fatal(message, code)`, `panic(message)`, `terminate(code)`: end the program without the atexit functions nor the fini array (`exception/fatal.h`, section `_Exception`, also in `asmatic::pruned`)
+- `exception/fatal.inc`: exit codes `FATAL_RAW` (1) to `FATAL_UNREACHABLE` (8), each one with a default message
+- Tests: `fatal`, `panic`, `terminate`, the step guards of `_start`, the `_Exception` section, the symbols of the pruned library
 
 ## [v0.7.0-pre] - 2026-12-18
 ### Changed
