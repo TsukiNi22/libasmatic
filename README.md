@@ -86,7 +86,7 @@ target_link_libraries(<target> PRIVATE asmatic::asmatic)   # or asmatic::pruned:
 ```
 
 ```nasm
-%include "asmatic-asm/utils/define.inc"   ; found through -I <prefix>/include
+%include "asmatic-asm/utils/define.inc"   ; -I <prefix>/include -I <prefix>/include/asmatic-asm (set by CMake)
 extern strlen
 ```
 
@@ -97,12 +97,14 @@ extern strlen
 
 | Include | Content |
 | ------- | ------- |
-| `asmatic.h` | Sections `_Start`, `_String`, `_Array` (all by default) |
+| `asmatic.h` | Sections `_Start`, `_String`, `_Array`, `_Exception` (all by default) |
 | `asmatic-asm/exception/define.inc` | `OK` (0), `KO` (-1) |
+| `asmatic-asm/exception/fatal.inc` | `FATAL_*` exit codes of `fatal` / `panic` |
 | `asmatic-asm/system/call.inc` | `SYS_*` system call numbers |
 | `asmatic-asm/system/define.inc` | `PAGE_SIZE`, `STACK_ALIGN`, `STACK_SLOT_SIZE`, `STDIN_FILENO`-`STDERR_FILENO` |
 | `asmatic-asm/system/limits.inc` | `PATH_MAX`, `NAME_MAX`, `PIPE_BUF`, `IOV_MAX`, `REG_ARGS_MAX` |
-| `asmatic-asm/utils/define.inc` | `*_SIZE`, masks, `NULL`, `TRUE` / `FALSE`, `EOF`, `ASCII_*` |
+| `asmatic-asm/utils/define.inc` | `*_SIZE`, masks, `NULL`, `TRUE` / `FALSE` |
+| `asmatic-asm/utils/ascii.inc` | `EOF`, `ASCII_*` control characters |
 | `asmatic-asm/utils/limits.inc` | `INTn_MIN`, `INTn_MAX`, `UINTn_MAX` (8, 16, 32, 64 bits) |
 | `asmatic-asm/utils/enum.inc` | `enum_new` / `enum`: auto-incremented constants |
 | `asmatic-asm/utils/macro.inc` | `salign` / `usalign` (8 bytes), `salignz` (16-aligned `rsp`) |
@@ -119,11 +121,17 @@ extern strlen
 | `exit0`, `exit1`, `exit2`, `exit3` | - | from any function: before init / main, after the atexit functions, after fini |
 | `_exit` | `rdi` = code (low byte kept) | `exit_group(code)` at once (atexit and fini skipped) |
 | `atexit` | `rdi` = function | registers it (32 at most), run last first before fini: `0`, `-1` when `NULL` or full |
+| `fatal` | `rdi` = message, `rsi` = `FATAL_*` code | message on stderr (default one when `NULL`), then `exit_group(code)`: no atexit, no fini |
+| `panic` | `rdi` = message | `fatal(message, FATAL_PANIC)` |
+| `terminate` | `rdi` = code (low byte kept) | `exit_group(code)` at once, no message |
 | `_argc`, `_argv`, `_environ`, `_auxv` | - | globals set by `_start` before the init arrays |
 
 > [!IMPORTANT]
 > `_start` replaces the one of the libc: link with `-nostartfiles` (gcc keeps `crt1.o`'s otherwise, silently).
 > Without a dynamic loader the program must not be a PIE (nothing relocates the init arrays).
+
+> [!NOTE]
+> `exit`, `exit0`, `exit1` and `exit2` panic (exit code 3) when their step has already started.
 
 > [!NOTE]
 > `asmatic::pruned` has no `_start`, `exit*` or globals: it links with the `_start` of the libc.
