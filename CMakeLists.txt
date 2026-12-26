@@ -150,8 +150,9 @@ foreach(target ${TARGETS})
             $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
             $<BUILD_INTERFACE:${CMAKE_BINARY_DIR}/generated> # version.h generated below
             $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
-        PRIVATE
-            ${CMAKE_CURRENT_SOURCE_DIR}/include/${TARGET}-asm # the library sources: %include "exception/define.inc"
+            # NASM only: the .inc files include each other from here (%include "utils/enum.inc"), the library sources too
+            $<BUILD_INTERFACE:$<$<COMPILE_LANGUAGE:ASM_NASM>:${CMAKE_CURRENT_SOURCE_DIR}/include/${TARGET}-asm>>
+            $<INSTALL_INTERFACE:$<$<COMPILE_LANGUAGE:ASM_NASM>:$<INSTALL_PREFIX>/${CMAKE_INSTALL_INCLUDEDIR}/${TARGET}-asm>>
     )
 endforeach()
 
