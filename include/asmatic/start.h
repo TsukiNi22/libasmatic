@@ -8,7 +8,7 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-##  18/12/2026 by Tsukini
+##  26/12/2026 by Tsukini
 
 File Name:
 ##  @file start.h
@@ -33,6 +33,7 @@ File Description:
 ASMATIC_BEGIN_C
 
 /* controlled exit points of _start (labels inside _start, never return: the next steps of _start run from the stack of the caller) */
+/* exit, exit0, exit1, exit2: panic (message on stderr, exit code FATAL_PANIC) when the step they jump to has already started (ex: exit called from an atexit function) */
 /* exit code: only the low byte is kept (code & 0xff), the one of main / exit, 0 before main */
 void exit(int code) ASMATIC_NOTHROW ASMATIC_NORETURN; // keeps code as the exit code, then the atexit functions, the fini array (last to first) and exit_group
 void exit0(void) ASMATIC_NOTHROW ASMATIC_NORETURN; // jumps before the init array: init, main, atexit, fini, exit_group (preinit skipped)

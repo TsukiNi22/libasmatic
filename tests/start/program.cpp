@@ -8,7 +8,7 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-##  @date 11/12/2026 by @author Tsukini
+##  @date 26/12/2026 by @author Tsukini
 
 File Name:
 ##  @file program.cpp
@@ -18,7 +18,7 @@ File Description:
 ##  run by tests/start/start.cpp: writes the trace of the preinit / init / main /
 ##  fini calls and of what they received, main returns 42.
 ##  ASMATIC_EXIT=<step>-<action> in the environment: the step (preinit, init,
-##  main, fini) calls an exit point (exit0, exit1, exit1-odd, exit2, exit3), exit(n)
+##  main, fini, all of them with all) calls an exit point (exit0, exit1, exit1-odd, exit2, exit3), exit(n)
 ##  (code<n>), _exit(n) (quick<n>) or registers atexit functions (atexit...)
 \**************************************************************/
 
@@ -131,6 +131,9 @@ namespace {
     {
         const char* action = after(scenario(), step);
 
+        // all-<action>: every step calls the exit point, the trace is written at each one (a panic would lose it)
+        if (action == nullptr && (action = after(scenario(), "all")) != nullptr)
+            flush();
         if (action == nullptr || *action != '-')
             return;
         ++action;

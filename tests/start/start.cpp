@@ -8,7 +8,7 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-##  @date 11/12/2026 by @author Tsukini
+##  @date 26/12/2026 by @author Tsukini
 
 File Name:
 ##  @file start.cpp
@@ -17,12 +17,14 @@ File Description:
 ##  Unit tests of _start (src/asmatic/start.asm): runs tests/start/program.cpp
 ##  (linked without libc) and checks the order of the arrays, the arguments,
 ##  the globals, the stack alignment, the exit code and the exit points
-##  (exit0, exit1, exit, exit2, exit3, _exit) called from each step, atexit
+##  (exit0, exit1, exit, exit2, exit3, _exit) called from each step, atexit,
+##  the panic when a step is started twice
 \**************************************************************/
 
 #include <gtest/gtest.h>
 #include <sys/syscall.h>
 #include <sys/wait.h>
+#include <asmatic.h>
 #include <unistd.h>
 #include <ostream>
 #include <cerrno>
@@ -36,16 +38,35 @@ File Description:
 /* Helpers */
 struct ProgramResult {
     std::string out; // stdout
+    std::string err; // stderr (message of a panic)
     int status = -1; // exit code, -1 if killed
 };
+
+// reads fd until its end, then closes it
+static std::string readAll(int fd)
+{
+    std::string content;
+    char buffer[512];
+
+    for (ssize_t size; (size = read(fd, buffer, sizeof(buffer))) != 0;) {
+        if (size < 0 && errno == EINTR)
+            continue;
+        if (size < 0)
+            break;
+        content.append(buffer, static_cast<size_t>(size));
+    }
+    close(fd);
+    return content;
+}
 
 // runs the program with exactly these arguments and environment (timeout: 10 s)
 static ProgramResult runProgram(std::vector<std::string> args, std::vector<std::string> env)
 {
     ProgramResult result;
     int fds[2];
+    int errFds[2];
 
-    if (pipe(fds) != 0)
+    if (pipe(fds) != 0 || pipe(errFds) != 0)
         return result;
     const pid_t pid = fork();
     if (pid == 0) {
@@ -60,22 +81,18 @@ static ProgramResult runProgram(std::vector<std::string> args, std::vector<std::
         envp.push_back(nullptr);
         alarm(10); // kept by execve: a stuck program is killed
         (void) dup2(fds[1], STDOUT_FILENO); // a failure shows as an empty output
+        (void) dup2(errFds[1], STDERR_FILENO);
         close(fds[0]);
         close(fds[1]);
+        close(errFds[0]);
+        close(errFds[1]);
         (void) execve(TESTS_START_PROGRAM, argv.data(), envp.data()); // returns only on error
         syscall(SYS_exit_group, 127); // not _exit: the one of libasmatic would pull its _start into the tests
     }
     close(fds[1]);
-
-    char buffer[512];
-    for (ssize_t size; (size = read(fds[0], buffer, sizeof(buffer))) != 0;) {
-        if (size < 0 && errno == EINTR)
-            continue;
-        if (size < 0)
-            break;
-        result.out.append(buffer, static_cast<size_t>(size));
-    }
-    close(fds[0]);
+    close(errFds[1]);
+    result.out = readAll(fds[0]);
+    result.err = readAll(errFds[0]); // after stdout: a panic message is far under the size of a pipe, never blocking
 
     int status = 0;
     if (waitpid(pid, &status, 0) != pid)
@@ -194,6 +211,48 @@ INSTANTIATE_TEST_SUITE_P(Start, StartExitPoints, ::testing::Values(
     ExitCase{"main-atexit-exit2", "P1 P2 I1 I2 M F2 F1", 0},      // exit2 skips them
     ExitCase{"main-atexit-full", "P1 P2 I1 I2 M aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaF2 F1", 42} // 32 slots, the 33rd refused
 ), [](const ::testing::TestParamInfo<ExitCase>& info)
+{
+    std::string name = info.param.scenario;
+
+    for (char& c: name)
+        c = c == '-' ? '_' : c;
+    return name;
+});
+
+/* ------------------------------- step guards ------------------------------- */
+
+struct GuardCase {
+    const char* scenario; // ASMATIC_EXIT=<step>-<action> (tests/start/program.cpp)
+    const char* out;      // steps written before the panic ("" when only one step calls the exit point)
+    const char* message;  // message of the panic
+};
+
+static std::ostream& operator<<(std::ostream& os, const GuardCase& data)
+{
+    return os << data.scenario;
+}
+
+class StartGuards: public ::testing::TestWithParam<GuardCase> {};
+
+TEST_P(StartGuards, PanicWhenTheStepIsStartedTwice) {
+    const GuardCase data = GetParam();
+    const ProgramResult result = runProgram({"prog"}, {std::string("ASMATIC_EXIT=") + data.scenario});
+
+    EXPECT_EQ(result.out, data.out);
+    EXPECT_NE(result.err.find(data.message), std::string::npos) << result.err;
+    EXPECT_EQ(result.status, FATAL_PANIC);
+}
+
+INSTANTIATE_TEST_SUITE_P(Start, StartGuards, ::testing::Values(
+    GuardCase{"init-exit0", "", "exit0 called during or after init"},
+    GuardCase{"main-exit0", "", "exit0 called during or after init"},
+    GuardCase{"main-exit1", "", "exit1 called during or after main"},
+    GuardCase{"fini-exit1", "", "exit1 called during or after main"},
+    GuardCase{"fini-code7", "", "exit called during or after prefini"},
+    GuardCase{"fini-exit2", "", "exit2 called during or after fini"},
+    GuardCase{"all-exit2", "P1 F2 ", "exit2 called during or after fini"},  // steps skipped: fini run once, not until the counter catches up
+    GuardCase{"all-code7", "P1 F2 ", "exit called during or after prefini"} // same with exit
+), [](const ::testing::TestParamInfo<GuardCase>& info)
 {
     std::string name = info.param.scenario;
 

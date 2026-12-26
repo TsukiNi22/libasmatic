@@ -8,7 +8,7 @@
 ; ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 ;
 ;Edition:
-;**  18/12/2026 by Tsukini
+;**  26/12/2026 by Tsukini
 ;
 ;File Name:
 ;**  start.asm
@@ -19,71 +19,26 @@
 ;**************************************************************;
 
 %include "exception/define.inc"
+%include "exception/fatal.inc"
 %include "system/call.inc"
 %include "system/define.inc"
+%include "utils/ascii.inc"
 %include "utils/define.inc"
 %include "utils/macro.inc"
+%include "utils/enum.inc"
 
 default rel
 
 ; constant used by the atexit function
 ATEXIT_MAX equ 32
 
-section .bss align=8
-    ; program arguments
-    global _argc:data PTR_SIZE
-    global _argv:data PTR_SIZE
-    global _environ:data PTR_SIZE
-    global _auxv:data PTR_SIZE
-    _argc: resq 1    ; number of arguments
-    _argv: resq 1    ; char **, ended by NULL
-    _environ: resq 1 ; char **, ended by NULL
-    _auxv: resq 1    ; pairs (type, value), ended by AT_NULL
-
-    ; atexit (executed after main and before fini)
-    __prefini_array_start: resq ATEXIT_MAX
-    __prefini_array_end: resq 1
-
-    ; exit
-    _code: resb 1 ; exit code of main (always 0 before main call, a promise)
-    _origin: resb 1 ; allow origin dection (0 == here, 1 == call) -> only used with _exit
-
-section .text
-    global _start:function ; entry point
-
-    ; fill the prefini array (runtime)
-    global atexit:function
-
-    ; controled exit point
-    global exit:function  ; exit after main
-    global _exit:function ; direct exit (same has ~exit3)
-    global exit0:function ; exit before main (skip preinit)
-    global exit1:function ; exit before main (skip init)
-    global exit2:function ; exit after main (skip prefini)
-    global exit3:function ; exit after main (skip fini)
-    exit  equ _start.exit
-    _exit equ _start._exit
-    exit0 equ _start.exit0
-    exit1 equ _start.exit1
-    exit2 equ _start.exit2
-    exit3 equ _start.exit3
-
-    ; include
-    extern arraylen     ; array/len
-    extern call_rarray_ ; array/call
-    extern call_array2_ ; array/call
-
-    ; exec before main (arrays filled by the linker)
-    extern __preinit_array_start
-    extern __preinit_array_end
-    extern __init_array_start
-    extern __init_array_end
-
-    extern main ; main ._. what do you want me to say ?
-
-    ; exec after main (arrays filled by the linker)
-    extern __fini_array_start
-    extern __fini_array_end
+; the different steps values (only to compare/know where we are)
+enum_new STEPS
+enum STEPS, STEP_PREINIT, 0
+enum STEPS, STEP_INIT
+enum STEPS, STEP_MAIN
+enum STEPS, STEP_PREFINI
+enum STEPS, STEP_FINI
 
 ; store the different args in the stack to access them
 %macro _set_args_s 0
@@ -102,6 +57,89 @@ section .text
     mov rdi, [_argc]    ; argc (arg1)
 %endmacro
 
+; panic if the actual step was already done or in progress (detect 'infinite loop')
+%macro _check_step 2
+
+    ; check if the actual step wasn't already started or passed
+    cmp [_step], %1
+    jb .skip_%1
+
+    ; interrupt the whole program execution
+    lea rdi, [%2]
+    call panic
+
+.skip_%1: ; allow the skip of the panic throw
+
+%endmacro
+
+section .bss align=8
+    ; program arguments
+    global _argc:data PTR_SIZE
+    global _argv:data PTR_SIZE
+    global _environ:data PTR_SIZE
+    global _auxv:data PTR_SIZE
+    _argc: resq 1    ; number of arguments
+    _argv: resq 1    ; char **, ended by NULL
+    _environ: resq 1 ; char **, ended by NULL
+    _auxv: resq 1    ; pairs (type, value), ended by AT_NULL
+
+    ; atexit (executed after main and before fini)
+    __prefini_array_start: resq ATEXIT_MAX
+    __prefini_array_end: resq 1
+
+    ; exit
+    _code: resb 1 ; exit code of main (always 0 before main call, a promise)
+
+    ; utils
+    _step: resb 1 ; the step of the _start execution (the 'setup' and 'exit' steps aren't useful and ignored by this counter)
+    _origin: resb 1 ; allow origin detection (0 == here, 1 == call) -> only used with _exit
+
+section .rodata align=8
+    ; panic's error message (NULL terminated)
+    _panic_init:    db "exit0 called during or after init",   ASCII_LF, ASCII_NULL
+    _panic_main:    db "exit1 called during or after main",   ASCII_LF, ASCII_NULL
+    _panic_prefini: db "exit called during or after prefini", ASCII_LF, ASCII_NULL
+    _panic_fini:    db "exit2 called during or after fini",   ASCII_LF, ASCII_NULL
+
+section .text
+    global _start:function ; entry point
+
+    ; fill the prefini array (runtime)
+    global atexit:function
+
+    ; controlled exit point
+    global exit:function  ; exit after main
+    global _exit:function ; direct exit (same as ~exit3)
+    global exit0:function ; exit before main (skip preinit)
+    global exit1:function ; exit before main (skip init)
+    global exit2:function ; exit after main (skip prefini)
+    global exit3:function ; exit after main (skip fini)
+    exit  equ _start.exit
+    _exit equ _start._exit
+    exit0 equ _start.exit0
+    exit1 equ _start.exit1
+    exit2 equ _start.exit2
+    exit3 equ _start.exit3
+
+    ; include
+    extern arraylen     ; array/len
+    extern call_rarray_ ; array/call
+    extern call_array2_ ; array/call
+    extern panic        ; exception/fatal
+    extern fatal        ; exception/fatal
+
+    ; exec before main (arrays filled by the linker)
+    extern __preinit_array_start
+    extern __preinit_array_end
+    extern __init_array_start
+    extern __init_array_end
+
+    extern main ; main ._. what do you want me to say ?
+
+    ; exec after main (arrays filled by the linker)
+    extern __fini_array_start
+    extern __fini_array_end
+
 _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out: none (exit)
     xor ebp, ebp ; ABI (Linux, x86-64)
 
@@ -110,7 +148,7 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
     mov [__prefini_array_end], rax
 
     ; init the origin
-    mov byte [_origin], 1 ; init to 1 if it's switched to 0 then the flow wasn't comming from a call
+    mov byte [_origin], 1 ; init to 1 if it's switched to 0 then the flow wasn't coming from a call
 
     ; save r12-15 even if there should be no call before
     push r12
@@ -157,7 +195,11 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
     mov rsp, rbp
     pop rbp
 
-.exit0: ; controled exit point (collable from external function)
+.exit0: ; controlled exit point (callable from external function)
+
+    ; xstyle: ignore-next ASM-STACK-ALIGN (panic never returns and only does syscalls)
+    _check_step STEP_INIT, _panic_init
+    mov byte [_step], STEP_INIT ; 0 (preinit) -> 1 (init)
 
     push rbp
     mov rbp, rsp
@@ -173,7 +215,11 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
     mov rsp, rbp
     pop rbp
 
-.exit1: ; controled exit point (collable from external function)
+.exit1: ; controlled exit point (callable from external function)
+
+    ; xstyle: ignore-next ASM-STACK-ALIGN (panic never returns and only does syscalls)
+    _check_step STEP_MAIN, _panic_main
+    mov byte [_step], STEP_MAIN ; 1 (init) -> 2 (main)
 
     _set_args_r
 
@@ -182,7 +228,11 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
 
     mov dil, al ; store the main exit value
 
-.exit: ; dil = code | controled exit point (collable from external function)
+.exit: ; dil = code | controlled exit point (callable from external function)
+
+    ; xstyle: ignore-next ASM-STACK-ALIGN (panic never returns and only does syscalls)
+    _check_step STEP_PREFINI, _panic_prefini
+    mov byte [_step], STEP_PREFINI ; 2 (main) -> 3 (prefini)
 
     mov [_code], dil ; set the exit code (based on the first arg of exit or the main return)
 
@@ -199,7 +249,11 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
     mov rsp, rbp
     pop rbp
 
-.exit2: ; controled exit point (collable from external function)
+.exit2: ; controlled exit point (callable from external function)
+
+    ; xstyle: ignore-next ASM-STACK-ALIGN (panic never returns and only does syscalls)
+    _check_step STEP_FINI, _panic_fini
+    mov byte [_step], STEP_FINI ; 3 (prefini) -> 4 (fini)
 
     push rbp
     mov rbp, rsp
@@ -214,10 +268,10 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
     mov rsp, rbp
     pop rbp
 
-    ; allow the dection to know the orign of the next instruction (from here or call)
+    ; allow the detection to know the origin of the next instruction (from here or call)
     mov byte [_origin], 0
 
-._exit: ; dil = code | controled exit point (collable from external function)
+._exit: ; dil = code | controlled exit point (callable from external function)
 
     ; detect the flow origin
     mov r10b, [_origin]
@@ -227,7 +281,7 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
     ; set the new exit code
     mov [_code], dil
 
-.exit3: ; controled exit point (collable from external function)
+.exit3: ; controlled exit point (callable from external function)
 
     ; recuperate the main exit value
     movzx edi, byte [_code] ; only the 8 lower bits are used (for security reset all the other bits to 0)
@@ -236,8 +290,12 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
     mov eax, SYS_EXIT_GROUP
     syscall
 
-    ; if this is reach idk how and why, something dark is happening here O_o
-    ud2 ; should never be able to execute that instruction
+    ; unreachable code, should never reach here (equivalent to ud2)
+    ; xstyle: ignore-next ASM-UNREACHABLE (guard on purpose)
+    xor edi, edi ; NULL no custom message
+    mov esi, FATAL_UNREACHABLE
+    ; xstyle: ignore-next ASM-FALLTHROUGH (fatal never returns)
+    call fatal
 
 atexit: ; rdi = function ptr -> void (*)(void)
 
