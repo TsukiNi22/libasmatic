@@ -78,7 +78,9 @@ target_compile_options(pruned_program PRIVATE -fno-builtin -Wno-main)
 # =========================
 # Dependencies
 # =========================
-target_link_libraries(${TARGET} PRIVATE asmatic GTest::gtest GTest::gtest_main)
+# Asan: library without _start (the ASan runtime pulls start.asm, its _start clashes with the one of the libc)
+# To do the same in Debug: $<CONFIG:Asan,Debug>
+target_link_libraries(${TARGET} PRIVATE $<IF:$<CONFIG:Asan>,asmatic_pruned,asmatic> GTest::gtest GTest::gtest_main)
 target_link_libraries(start_program PRIVATE asmatic)
 target_link_libraries(pruned_program PRIVATE asmatic_pruned)
 target_include_directories(${TARGET} PRIVATE ${CMAKE_SOURCE_DIR}/include/asmatic-asm) # tools/constants.asm: %include "utils/limits.inc"
