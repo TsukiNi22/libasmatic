@@ -18,7 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [pre-release]
+## [pre-release] (empty)
+
+## [v0.8.0-pre] - 2026-12-26
 ### Changed
 - **[MAJOR]** `EOF` and the `ASCII_*` characters moved from `utils/define.inc` to `utils/ascii.inc`
 - **[MAJOR]** `ASCII_NUL` renamed `ASCII_NULL`
@@ -32,6 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `fatal(message, code)`, `panic(message)`, `terminate(code)`: end the program without the atexit functions nor the fini array (`exception/fatal.h`, section `_Exception`, also in `asmatic::pruned`)
 - `exception/fatal.inc`: exit codes `FATAL_RAW` (1) to `FATAL_UNREACHABLE` (8), each one with a default message
 - Tests: `fatal`, `panic`, `terminate`, the step guards of `_start`, the `_Exception` section, the symbols of the pruned library
+
+[v0.8.0-pre]: https://github.com/TsukiNi22/libasmatic/compare/v0.7.0-pre...v0.8.0-pre
 
 ## [v0.7.0-pre] - 2026-12-18
 ### Changed
