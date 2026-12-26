@@ -67,6 +67,9 @@ set(SRC_START
 )
 
 set(SRC
+    # Exception
+    src/asmatic/exception/fatal.asm
+
     # String
     src/asmatic/string/len.asm
 

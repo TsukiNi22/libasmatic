@@ -45,6 +45,11 @@ File Description:
 #else
     static constexpr bool startFirst = false;
 #endif
+#ifdef ASMATIC_EXCEPTION_FATAL_H
+    static constexpr bool exceptionFirst = true;
+#else
+    static constexpr bool exceptionFirst = false;
+#endif
 
 /* second include: _Array added */
 #define _Array
@@ -60,6 +65,11 @@ File Description:
 #else
     static constexpr bool startSecond = false;
 #endif
+#ifdef ASMATIC_EXCEPTION_FATAL_H
+    static constexpr bool exceptionSecond = true;
+#else
+    static constexpr bool exceptionSecond = false;
+#endif
 
 /* third include: _Asmatic (every section) */
 #define _Asmatic
@@ -69,6 +79,11 @@ File Description:
     static constexpr bool startThird = true;
 #else
     static constexpr bool startThird = false;
+#endif
+#ifdef ASMATIC_EXCEPTION_FATAL_H
+    static constexpr bool exceptionThird = true;
+#else
+    static constexpr bool exceptionThird = false;
 #endif
 
 /* ------------------------------- sections ------------------------------- */
@@ -81,15 +96,18 @@ TEST(AsmaticH, OnlyTheSectionDefined) {
     EXPECT_TRUE(stringFirst);
     EXPECT_FALSE(arrayFirst);
     EXPECT_FALSE(startFirst);
+    EXPECT_FALSE(exceptionFirst);
 }
 
 TEST(AsmaticH, NextIncludeAddsTheNewSection) {
     EXPECT_TRUE(arraySecond);
     EXPECT_FALSE(startSecond);
+    EXPECT_FALSE(exceptionSecond);
 }
 
 TEST(AsmaticH, AsmaticSelectsEverySection) {
     EXPECT_TRUE(startThird);
+    EXPECT_TRUE(exceptionThird);
 }
 
 TEST(AsmaticH, DeclarationsOfTheSections) {

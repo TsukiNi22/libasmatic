@@ -15,7 +15,7 @@ File Name:
 
 File Description:
 ##  Main include for every part of the libasmatic (C & C++ compatible)
-##  Sections selected with a define before the include (_Start, _String, _Array),
+##  Sections selected with a define before the include (_Start, _String, _Array, _Exception),
 ##  nothing defined: everything is included
 \**************************************************************/
 
@@ -50,7 +50,7 @@ File Description:
 /* DEFINE */
 
 /* default: if nothing is defined - include everything */ // (a section = one define)
-#if !defined(_Start) && !defined(_String) && !defined(_Array) && !defined(_Asmatic)
+#if !defined(_Start) && !defined(_String) && !defined(_Array) && !defined(_Exception) && !defined(_Asmatic)
     #define _Asmatic
 #endif
 
@@ -59,6 +59,7 @@ File Description:
     #define _Start
     #define _String
     #define _Array
+    #define _Exception
 #endif
 
 //----------------------------------------------------------------//
@@ -87,6 +88,12 @@ File Description:
     #include "array/len.h"   // arraylen
 #endif
 
+/* Exception */
+#ifdef _Exception
+    // -> End of the program without the exception handler (message on stderr, FATAL_* exit code)
+    #include "exception/fatal.h" // panic, fatal, terminate, fatal_code_t (FATAL_*)
+#endif
+
 //----------------------------------------------------------------//
 /* UNDEF */
 
@@ -94,4 +101,5 @@ File Description:
 #undef _Start
 #undef _String
 #undef _Array
+#undef _Exception
 #undef _Asmatic

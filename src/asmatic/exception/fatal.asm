@@ -1,0 +1,162 @@
+;**************************************************************;
+;
+; ██╗  ██╗ █████╗ ██████╗ ████████╗ █████╗ ███╗   ██╗██╗ █████╗
+; ╚██╗██╔╝██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗████╗  ██║██║██╔══██╗
+;  ╚███╔╝ ███████║██████╔╝   ██║   ███████║██╔██╗ ██║██║███████║
+;  ██╔██╗ ██╔══██║██╔══██╗   ██║   ██╔══██║██║╚██╗██║██║██╔══██║
+; ██╔╝ ██╗██║  ██║██║  ██║   ██║   ██║  ██║██║ ╚████║██║██║  ██║
+; ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
+;
+;Edition:
+;**  26/12/2026 by Tsukini
+;
+;File Name:
+;**  fatal.asm
+;
+;File Description:
+;**  fatal / panic / terminate: end the whole program (exit_group) with an optional message,
+;**  without the exception handler (it can't be used or makes no sense any more).
+;**************************************************************;
+
+%include "exception/fatal.inc"
+%include "system/define.inc"
+%include "system/call.inc"
+%include "utils/ascii.inc"
+
+default rel
+
+section .rodata align=8
+    _ascii_lf: db ASCII_LF
+
+    ; fatal's encapsulation message
+    _fatal_prefix: db "[FATAL] "
+    _fatal_prefix_size equ $ - _fatal_prefix
+    _fatal_suffix: db "Program terminated without proper cleanup", ASCII_LF
+    _fatal_suffix_size equ $ - _fatal_suffix
+
+    ; fatal's error default message (NULL terminated)
+    _fatal_raw:         db "no information given",                        ASCII_LF, ASCII_NULL
+    _fatal_bad_code:    db "invalid fatal code given",                    ASCII_LF, ASCII_NULL
+    _fatal_panic:       db "panic without a message",                     ASCII_LF, ASCII_NULL
+    _fatal_stack_smash: db "stack smashing detected",                     ASCII_LF, ASCII_NULL
+    _fatal_tls:         db "thread local storage setup failed",           ASCII_LF, ASCII_NULL
+    _fatal_nested:      db "exception raised while handling another one", ASCII_LF, ASCII_NULL
+    _fatal_assert:      db "assertion failed",                            ASCII_LF, ASCII_NULL
+    _fatal_unreachable: db "unreachable code reached",                    ASCII_LF, ASCII_NULL
+
+    ; setup fatal's default messages table
+    align 2
+    _fatal_messages:
+        dw _fatal_raw         - _fatal_messages
+        dw _fatal_bad_code    - _fatal_messages
+        dw _fatal_panic       - _fatal_messages
+        dw _fatal_stack_smash - _fatal_messages
+        dw _fatal_tls         - _fatal_messages
+        dw _fatal_nested      - _fatal_messages
+        dw _fatal_assert      - _fatal_messages
+        dw _fatal_unreachable - _fatal_messages
+    _fatal_messages_end: ; only used for the assert
+
+; assert of the _fatal_messages table for potential missing code
+%if (_fatal_messages_end - _fatal_messages) / 2 != FATAL_UNREACHABLE - FATAL_RAW + 1
+    %error "_fatal_messages: one message per FATAL_* code is needed"
+%endif
+
+section .text
+    ; interrupt the whole execution (with or without an interruption message)
+    global panic:function     ; (encapsulation of fatal with FATAL_PANIC) the one if not the only function that use the code FATAL_PANIC
+    global fatal:function     ; display a custom or default message and terminate the program
+    global terminate:function ; just kill/exit the program (exit_group)
+    terminate equ fatal.terminate
+
+panic: ; rdi = message_ptr (must be NULL terminated) -> rdi == NULL then the default message is displayed
+    ; xstyle: ignore-next ASM-FALLTHROUGH (falls into fatal on purpose)
+    mov rsi, FATAL_PANIC ; panic code setup
+    ; fallthrough no need to use a jmp or a call to fatal (under) and use cpu time
+
+fatal: ; rdi = message_ptr (must be NULL terminated) -> rdi == NULL then the default message is displayed, rsi = code (FATAL_RAW <= code <= FATAL_UNREACHABLE)
+
+    mov rbx, FATAL_BAD_CODE ; set default fatal code (in case of invalid code)
+
+    ; store the message ptr
+    mov r12, rdi ; fatal will terminate the program so the values saving doesn't matter anymore
+
+    ; check the code value limits (int: only esi is guaranteed by the caller)
+    cmp esi, FATAL_RAW
+    jb .skip1
+    cmp esi, FATAL_UNREACHABLE
+    ja .skip1
+
+    mov ebx, esi ; set the true fatal code (if valid)
+
+.skip1: ; used when the code is invalid (keep the FATAL_BAD_CODE value)
+
+    ; display prefix message
+    mov eax, SYS_WRITE
+    mov edi, STDERR_FILENO ; fd
+    lea rsi, [_fatal_prefix] ; buf
+    mov rdx, _fatal_prefix_size ; size
+    syscall ; ignore if the syscall failed, already in a falling scenario
+
+    ; check if there is a custom message to display
+    test r12, r12
+    jnz .custom ; != NULL -> skip over the default message setup
+
+    ; set the default message as the displayed one
+    lea r11, [_fatal_messages]
+    movsx r12, word [r11 + (rbx - FATAL_RAW) * 2] ; 2 == dw
+    add r12, r11
+
+.custom: ; skip the default message setup if there is none (use the default message)
+
+    ; get the size (can't use the 'call' instruction due to the situation)
+    or r10, -1 ; index
+    .loop:
+        inc r10 ; inc index
+
+        ; check for the null termination
+        cmp byte [r12 + r10], 0
+        jne .loop
+
+    ; display message
+    mov eax, SYS_WRITE
+    mov edi, STDERR_FILENO ; fd
+    mov rsi, r12 ; buf
+    mov rdx, r10 ; size
+    syscall ; ignore if the syscall failed, already in a falling scenario
+
+    ; ensure ASCII_LF at the end of the message
+    test r10, r10 ; check the size
+    jz .skip2
+    cmp [r12 + r10 - 1], ASCII_LF ; check for the ASCII_LF
+    je .skip3
+
+.skip2: ; skip over the ASCII_LF check since the string is empty
+
+    ; write ASCII_LF
+    mov eax, SYS_WRITE
+    mov edi, STDERR_FILENO ; fd
+    lea rsi, [_ascii_lf] ; buf
+    mov rdx, 1 ; size
+    syscall ; ignore if the syscall failed, already in a falling scenario
+
+.skip3: ; skip over the ASCII_LF writing
+
+    ; display suffix message
+    mov eax, SYS_WRITE
+    mov edi, STDERR_FILENO ; fd
+    lea rsi, [_fatal_suffix] ; buf
+    mov rdx, _fatal_suffix_size ; size
+    syscall ; ignore if the syscall failed, already in a falling scenario
+
+    ; setup the exit code before terminate
+    movzx edi, bl ; only the 8 lower bits are used (for security reset all the other bits to 0)
+
+.terminate: ; rdi = code
+
+    ; terminate the program
+    mov eax, SYS_EXIT_GROUP
+    syscall
+
+    ; if this is reach idk how and why, something dark is happening here O_o
+    ud2 ; should never be able to execute that instruction

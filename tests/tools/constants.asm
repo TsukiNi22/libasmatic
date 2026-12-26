@@ -22,6 +22,7 @@
 ; xstyle: ignore-file ASM-SYMBOL-DECL (tests_inc_<NAME> labels made by the export macro)
 
 %include "exception/define.inc"
+%include "exception/fatal.inc"
 %include "system/call.inc"
 %include "system/define.inc"
 %include "system/limits.inc"
@@ -54,6 +55,9 @@ enum tests, TESTS_ENUM_D
 section .rodata
     ; exception/define.inc
     export OK, KO
+
+    ; exception/fatal.inc
+    export FATAL_RAW, FATAL_BAD_CODE, FATAL_PANIC, FATAL_STACK_SMASH, FATAL_TLS, FATAL_NESTED, FATAL_ASSERT, FATAL_UNREACHABLE
 
     ; system/call.inc
     export SYS_READ, SYS_WRITE, SYS_OPEN, SYS_CLOSE, SYS_LSEEK, SYS_PIPE, SYS_DUP, SYS_DUP2

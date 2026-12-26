@@ -7,14 +7,14 @@ if(NOT CODE EQUAL 0)
 endif()
 
 # Runtime of src/asmatic/start.asm: never in the pruned library
-foreach(symbol _start exit exit0 exit1 exit2 _argc _argv _environ _auxv)
+foreach(symbol _start exit exit0 exit1 exit2 exit3 _exit atexit _argc _argv _environ _auxv)
     if(SYMBOLS MATCHES "(^|\n)[0-9a-f]+ [A-Za-z] ${symbol}(\n|$)")
         message(FATAL_ERROR "${LIB} defines ${symbol} (runtime of _start)")
     endif()
 endforeach()
 
 # Functions of the library: all kept
-foreach(symbol strlen arraylen call_array call_rarray call_array_ call_rarray_ call_array2_ call_rarray2_)
+foreach(symbol strlen arraylen call_array call_rarray call_array_ call_rarray_ call_array2_ call_rarray2_ fatal panic terminate)
     if(NOT SYMBOLS MATCHES "(^|\n)[0-9a-f]+ T ${symbol}(\n|$)")
         message(FATAL_ERROR "${LIB} misses ${symbol}")
     endif()

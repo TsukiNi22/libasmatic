@@ -45,6 +45,9 @@ set(SRC
     inc/constants.cpp
     inc/macro.cpp
 
+    # Exception
+    exception/fatal.cpp
+
     # String
     string/len.cpp
 
