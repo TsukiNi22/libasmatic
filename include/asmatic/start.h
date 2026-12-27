@@ -8,13 +8,13 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-##  26/12/2026 by Tsukini
+##  27/12/2026 by Tsukini
 
 File Name:
 ##  @file start.h
 
 File Description:
-##  Prototypes of the start section: controlled exit points and globals set by _start
+##  Prototypes of the start section: controlled exit points, stack canary failure and globals set by _start
 ##  (src/asmatic/start.asm)
 \**************************************************************/
 
@@ -45,11 +45,15 @@ void _exit(int code) ASMATIC_NORETURN; // exit_group at once (atexit & fini skip
 /* functions run at the exit (main returned or exit called), before the fini array, last registered first */
 int atexit(void (*function)(void)) ASMATIC_NOTHROW; // registers function (32 at most): ASMATIC_OK, ASMATIC_KO when NULL or full, panic when the atexit functions have already started
 
+/* stack canary (-fstack-protector*): called when the canary of a function changed, never return (message on stderr, exit code FATAL_STACK_SMASH, atexit & fini skipped) */
+void __stack_chk_fail(void) ASMATIC_NOTHROW ASMATIC_NORETURN; // name fixed by the ABI, called by the code gcc / clang add
+void stack_smashed(void) ASMATIC_NOTHROW ASMATIC_NORETURN;    // same function, clearer name for a direct call
+
 /* globals written by _start before the init arrays */
 extern long _argc;           // number of arguments
 extern char** _argv;         // arguments, ended by NULL
 extern char** _environ;      // environment, ended by NULL
-extern unsigned long* _auxv; // ELF auxiliary vector: pairs (type, value), ended by AT_NULL
+extern unsigned long* _auxv; // ELF auxiliary vector: pairs (type, value), ended by AT_NULL (<elf.h>)
 
 ASMATIC_END_C
 

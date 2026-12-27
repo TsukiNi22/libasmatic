@@ -8,7 +8,7 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-##  11/12/2026 by Tsukini
+##  27/12/2026 by Tsukini
 
 File Name:
 ##  @file asmatic.h
@@ -70,8 +70,8 @@ File Description:
 
 /* Start */
 #ifdef _Start
-    // -> Exit points and globals of _start (the environment, the auxiliary vector...)
-    #include "start.h" // exit, exit0, exit1, exit2, exit3, _exit, atexit, _argc, _argv, _environ, _auxv
+    // -> Exit points, stack canary failure and globals of _start (the environment, the auxiliary vector...)
+    #include "start.h" // exit, exit0, exit1, exit2, exit3, _exit, atexit, stack_smashed, __stack_chk_fail, _argc, _argv, _environ, _auxv
 #endif
 
 /* String */

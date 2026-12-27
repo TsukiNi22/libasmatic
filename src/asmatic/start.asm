@@ -123,6 +123,11 @@ section .text
     exit2 equ _start.exit2
     exit3 equ _start.exit3
 
+    ; (ABI) security function for the canary
+    global __stack_chk_fail:function
+    global stack_smashed:function ; same as __stack_chk_fail (only for a clearer usage)
+    stack_smashed equ __stack_chk_fail
+
     ; include
     extern arraylen     ; array/len
     extern call_rarray_ ; array/call
@@ -327,5 +332,11 @@ atexit: ; rdi = function ptr -> void (*)(void)
 .error:
     mov rax, KO
     ret
+
+; (ABI) security function for the canary
+__stack_chk_fail: ; terminate the program
+    xor edi, edi ; NULL == no custom message
+    mov esi, FATAL_STACK_SMASH
+    jmp fatal ; jmp, not a call: the stack is damaged
 
 section .note.GNU-stack noalloc noexec nowrite progbits ; only for compatibility with other language/gcc/ect...
