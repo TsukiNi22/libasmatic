@@ -18,9 +18,11 @@ File Description:
 ##  utils folders): values compared to the libc / kernel headers and to the C headers
 \**************************************************************/
 
+#include <linux/auxvec.h>
 #include <linux/limits.h>
 #include <gtest/gtest.h>
 #include <sys/syscall.h>
+#include <asm/prctl.h>
 #include <asmatic.h>
 #include <sys/uio.h>
 #include <unistd.h>
@@ -36,14 +38,23 @@ File Description:
 extern "C" {
     extern const uint64_t
         INC(OK), INC(KO),
+        INC(ARGS_ARGC), INC(ARGS_ARGV), INC(ARGS_COUNT), INC(MAX_ARG_STRLEN), INC(MAX_ARG_STRINGS),
+        INC(AUXV_TYPE), INC(AUXV_VALUE), INC(AUXV_SIZE),
+        INC(AUXV_AT_NULL), INC(AUXV_AT_IGNORE), INC(AUXV_AT_EXECFD), INC(AUXV_AT_PHDR), INC(AUXV_AT_PHENT), INC(AUXV_AT_PHNUM),
+        INC(AUXV_AT_BASE), INC(AUXV_AT_FLAGS), INC(AUXV_AT_ENTRY), INC(AUXV_AT_NOTELF), INC(AUXV_AT_EXECFN),
+        INC(AUXV_AT_UID), INC(AUXV_AT_EUID), INC(AUXV_AT_GID), INC(AUXV_AT_EGID), INC(AUXV_AT_SECURE),
+        INC(AUXV_AT_PLATFORM), INC(AUXV_AT_HWCAP), INC(AUXV_AT_BASE_PLATFORM), INC(AUXV_AT_HWCAP2), INC(AUXV_AT_HWCAP3), INC(AUXV_AT_HWCAP4),
+        INC(AUXV_AT_PAGESZ), INC(AUXV_AT_CLKTCK), INC(AUXV_AT_RANDOM), INC(AUXV_AT_RSEQ_FEATURE_SIZE),
+        INC(AUXV_AT_RSEQ_ALIGN), INC(AUXV_AT_SYSINFO_EHDR), INC(AUXV_AT_MINSIGSTKSZ),
         INC(SYS_READ), INC(SYS_WRITE), INC(SYS_OPEN), INC(SYS_CLOSE), INC(SYS_LSEEK), INC(SYS_PIPE), INC(SYS_DUP), INC(SYS_DUP2),
         INC(SYS_GETCWD), INC(SYS_CHDIR), INC(SYS_MKDIR), INC(SYS_UNLINK),
         INC(SYS_MMAP), INC(SYS_MPROTECT), INC(SYS_MUNMAP), INC(SYS_BRK),
-        INC(SYS_GETPID), INC(SYS_FORK), INC(SYS_EXECVE), INC(SYS_EXIT), INC(SYS_EXIT_GROUP), INC(SYS_WAIT4), INC(SYS_KILL),
+        INC(SYS_GETPID), INC(SYS_FORK), INC(SYS_EXECVE), INC(SYS_EXIT), INC(SYS_EXIT_GROUP), INC(SYS_WAIT4), INC(SYS_KILL), INC(SYS_ARCH_PRCTL),
         INC(SYS_NANOSLEEP), INC(SYS_CLOCK_GETTIME), INC(SYS_GETRANDOM),
-        INC(PAGE_SIZE), INC(STACK_ALIGN), INC(STACK_SLOT_SIZE), INC(STDIN_FILENO), INC(STDOUT_FILENO), INC(STDERR_FILENO),
+        INC(CANARY_OFFSET), INC(ARCH_SET_GS), INC(ARCH_SET_FS), INC(ARCH_GET_FS), INC(ARCH_GET_GS),
+        INC(NATIVE_SIZE), INC(PAGE_SIZE), INC(STACK_ALIGN), INC(STACK_SLOT_SIZE), INC(STDIN_FILENO), INC(STDOUT_FILENO), INC(STDERR_FILENO),
         INC(PATH_MAX), INC(NAME_MAX), INC(PIPE_BUF), INC(IOV_MAX), INC(REG_ARGS_MAX),
-        INC(BYTE_SIZE), INC(WORD_SIZE), INC(DWORD_SIZE), INC(QWORD_SIZE), INC(PTR_SIZE),
+        INC(BYTE_SIZE), INC(WORD_SIZE), INC(DWORD_SIZE), INC(QWORD_SIZE), INC(PTR_SIZE), INC(REG_SIZE),
         INC(INT8_SIGN_BIT), INC(INT16_SIGN_BIT), INC(INT32_SIGN_BIT), INC(INT64_SIGN_BIT),
         INC(LOW8_MASK), INC(HIGH8_MASK), INC(LOW16_MASK), INC(HIGH16_MASK), INC(LOW32_MASK), INC(HIGH32_MASK),
         INC(null), INC(NULL), INC(false), INC(true), INC(FALSE), INC(TRUE), INC(eof), INC(EOF),
@@ -69,6 +80,82 @@ TEST(ExceptionDefineInc, SameReturnCodesAsTheCHeader) {
     EXPECT_EQ(sig(INC(OK)), ASMATIC_OK);
     EXPECT_EQ(sig(INC(KO)), ASMATIC_KO);
     EXPECT_EQ(sig(INC(KO)), -1);
+}
+
+/* ------------------------------- system/args.inc ------------------------------- */
+
+TEST(SystemArgsInc, StackAtTheStart) {
+    EXPECT_EQ(INC(ARGS_ARGC), 0u);
+    EXPECT_EQ(INC(ARGS_ARGV), sizeof(long)); // after argc
+    EXPECT_EQ(INC(ARGS_COUNT), 4u);          // argc, argv, envp, auxv
+}
+
+TEST(SystemArgsInc, LimitsOfExecve) {
+    EXPECT_EQ(INC(MAX_ARG_STRLEN), static_cast<uint64_t>(sysconf(_SC_PAGESIZE)) * 32); // <linux/binfmts.h>
+    EXPECT_EQ(INC(MAX_ARG_STRINGS), 0x7fffffffu);
+}
+
+TEST(SystemArgsInc, LayoutOfAnAuxvEntry) {
+    EXPECT_EQ(INC(AUXV_TYPE), 0u);
+    EXPECT_EQ(INC(AUXV_VALUE), sizeof(unsigned long));
+    EXPECT_EQ(INC(AUXV_SIZE), 2 * sizeof(unsigned long));
+}
+
+TEST(SystemArgsInc, SameAuxvTypesAsLinux) {
+    EXPECT_EQ(INC(AUXV_AT_NULL), static_cast<uint64_t>(AT_NULL));
+    EXPECT_EQ(INC(AUXV_AT_IGNORE), static_cast<uint64_t>(AT_IGNORE));
+    EXPECT_EQ(INC(AUXV_AT_EXECFD), static_cast<uint64_t>(AT_EXECFD));
+    EXPECT_EQ(INC(AUXV_AT_PHDR), static_cast<uint64_t>(AT_PHDR));
+    EXPECT_EQ(INC(AUXV_AT_PHENT), static_cast<uint64_t>(AT_PHENT));
+    EXPECT_EQ(INC(AUXV_AT_PHNUM), static_cast<uint64_t>(AT_PHNUM));
+    EXPECT_EQ(INC(AUXV_AT_BASE), static_cast<uint64_t>(AT_BASE));
+    EXPECT_EQ(INC(AUXV_AT_FLAGS), static_cast<uint64_t>(AT_FLAGS));
+    EXPECT_EQ(INC(AUXV_AT_ENTRY), static_cast<uint64_t>(AT_ENTRY));
+    EXPECT_EQ(INC(AUXV_AT_NOTELF), static_cast<uint64_t>(AT_NOTELF));
+    EXPECT_EQ(INC(AUXV_AT_EXECFN), static_cast<uint64_t>(AT_EXECFN));
+    EXPECT_EQ(INC(AUXV_AT_UID), static_cast<uint64_t>(AT_UID));
+    EXPECT_EQ(INC(AUXV_AT_EUID), static_cast<uint64_t>(AT_EUID));
+    EXPECT_EQ(INC(AUXV_AT_GID), static_cast<uint64_t>(AT_GID));
+    EXPECT_EQ(INC(AUXV_AT_EGID), static_cast<uint64_t>(AT_EGID));
+    EXPECT_EQ(INC(AUXV_AT_SECURE), static_cast<uint64_t>(AT_SECURE));
+    EXPECT_EQ(INC(AUXV_AT_PLATFORM), static_cast<uint64_t>(AT_PLATFORM));
+    EXPECT_EQ(INC(AUXV_AT_HWCAP), static_cast<uint64_t>(AT_HWCAP));
+    EXPECT_EQ(INC(AUXV_AT_BASE_PLATFORM), static_cast<uint64_t>(AT_BASE_PLATFORM));
+    EXPECT_EQ(INC(AUXV_AT_HWCAP2), static_cast<uint64_t>(AT_HWCAP2));
+    EXPECT_EQ(INC(AUXV_AT_PAGESZ), static_cast<uint64_t>(AT_PAGESZ));
+    EXPECT_EQ(INC(AUXV_AT_CLKTCK), static_cast<uint64_t>(AT_CLKTCK));
+    EXPECT_EQ(INC(AUXV_AT_RANDOM), static_cast<uint64_t>(AT_RANDOM));
+    EXPECT_EQ(INC(AUXV_AT_SYSINFO_EHDR), static_cast<uint64_t>(AT_SYSINFO_EHDR));
+    #ifdef AT_HWCAP3 // recent kernel headers only
+        EXPECT_EQ(INC(AUXV_AT_HWCAP3), static_cast<uint64_t>(AT_HWCAP3));
+    #endif
+    #ifdef AT_HWCAP4 // recent kernel headers only
+        EXPECT_EQ(INC(AUXV_AT_HWCAP4), static_cast<uint64_t>(AT_HWCAP4));
+    #endif
+    #ifdef AT_RSEQ_FEATURE_SIZE // recent kernel headers only
+        EXPECT_EQ(INC(AUXV_AT_RSEQ_FEATURE_SIZE), static_cast<uint64_t>(AT_RSEQ_FEATURE_SIZE));
+    #endif
+    #ifdef AT_RSEQ_ALIGN // recent kernel headers only
+        EXPECT_EQ(INC(AUXV_AT_RSEQ_ALIGN), static_cast<uint64_t>(AT_RSEQ_ALIGN));
+    #endif
+    #ifdef AT_MINSIGSTKSZ // recent kernel headers only
+        EXPECT_EQ(INC(AUXV_AT_MINSIGSTKSZ), static_cast<uint64_t>(AT_MINSIGSTKSZ));
+    #endif
+}
+
+/* ------------------------------- system/canary.inc ------------------------------- */
+
+TEST(SystemCanaryInc, OffsetOfTheAbi) {
+    EXPECT_EQ(INC(CANARY_OFFSET), 0x28u);
+}
+
+/* ------------------------------- system/tls.inc ------------------------------- */
+
+TEST(SystemTlsInc, SameCodesAsTheKernel) {
+    EXPECT_EQ(INC(ARCH_SET_GS), static_cast<uint64_t>(ARCH_SET_GS));
+    EXPECT_EQ(INC(ARCH_SET_FS), static_cast<uint64_t>(ARCH_SET_FS));
+    EXPECT_EQ(INC(ARCH_GET_FS), static_cast<uint64_t>(ARCH_GET_FS));
+    EXPECT_EQ(INC(ARCH_GET_GS), static_cast<uint64_t>(ARCH_GET_GS));
 }
 
 /* ------------------------------- system/call.inc ------------------------------- */
@@ -97,12 +184,18 @@ TEST(SystemCallInc, SameNumbersAsTheKernel) {
     EXPECT_EQ(INC(SYS_EXIT_GROUP), static_cast<uint64_t>(SYS_exit_group));
     EXPECT_EQ(INC(SYS_WAIT4), static_cast<uint64_t>(SYS_wait4));
     EXPECT_EQ(INC(SYS_KILL), static_cast<uint64_t>(SYS_kill));
+    EXPECT_EQ(INC(SYS_ARCH_PRCTL), static_cast<uint64_t>(SYS_arch_prctl));
     EXPECT_EQ(INC(SYS_NANOSLEEP), static_cast<uint64_t>(SYS_nanosleep));
     EXPECT_EQ(INC(SYS_CLOCK_GETTIME), static_cast<uint64_t>(SYS_clock_gettime));
     EXPECT_EQ(INC(SYS_GETRANDOM), static_cast<uint64_t>(SYS_getrandom));
 }
 
 /* ------------------------------- system/define.inc ------------------------------- */
+
+TEST(SystemDefineInc, NativeSizeIsARegister) {
+    EXPECT_EQ(INC(NATIVE_SIZE), 8u);
+    EXPECT_EQ(INC(REG_SIZE), INC(NATIVE_SIZE));
+}
 
 TEST(SystemDefineInc, PageSizeOfTheSystem) {
     EXPECT_EQ(INC(PAGE_SIZE), static_cast<uint64_t>(sysconf(_SC_PAGESIZE)));

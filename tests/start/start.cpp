@@ -18,7 +18,7 @@ File Description:
 ##  (linked without libc) and checks the order of the arrays, the arguments,
 ##  the globals, the stack alignment, the exit code and the exit points
 ##  (exit0, exit1, exit, exit2, exit3, _exit) called from each step, atexit,
-##  the panic when a step is started twice
+##  the panic when a step is started twice, the end on a changed canary
 \**************************************************************/
 
 #include <gtest/gtest.h>
@@ -249,6 +249,7 @@ INSTANTIATE_TEST_SUITE_P(Start, StartGuards, ::testing::Values(
     GuardCase{"main-exit1", "", "exit1 called during or after main"},
     GuardCase{"fini-exit1", "", "exit1 called during or after main"},
     GuardCase{"fini-code7", "", "exit called during or after prefini"},
+    GuardCase{"fini-atexit", "", "atexit called during or after prefini"}, // would never run
     GuardCase{"fini-exit2", "", "exit2 called during or after fini"},
     GuardCase{"all-exit2", "P1 F2 ", "exit2 called during or after fini"},  // steps skipped: fini run once, not until the counter catches up
     GuardCase{"all-code7", "P1 F2 ", "exit called during or after prefini"} // same with exit
@@ -260,3 +261,15 @@ INSTANTIATE_TEST_SUITE_P(Start, StartGuards, ::testing::Values(
         c = c == '-' ? '_' : c;
     return name;
 });
+
+/* ------------------------------- stack canary ------------------------------- */
+
+TEST(Start, StackSmashedEndsTheProgramAtOnce) {
+    for (const char* action: {"smashed", "chkfail"}) { // stack_smashed, __stack_chk_fail: same function
+        const ProgramResult result = runProgram({"prog"}, {std::string("ASMATIC_EXIT=main-") + action});
+
+        EXPECT_EQ(result.out, "") << action; // no fini function: the trace is never written
+        EXPECT_NE(result.err.find("stack smashing detected"), std::string::npos) << result.err;
+        EXPECT_EQ(result.status, FATAL_STACK_SMASH) << action;
+    }
+}

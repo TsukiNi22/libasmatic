@@ -8,17 +8,18 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-##  @date 11/12/2026 by @author Tsukini
+##  @date 27/12/2026 by @author Tsukini
 
 File Name:
 ##  @file macro.cpp
 
 File Description:
 ##  Unit tests of the stack macros of utils/macro.inc (salign, usalign, salignz)
-##  through the probes of tests/tools/macro.asm
+##  and of the canary macros of system/canary.inc, through the probes of tests/tools/macro.asm
 \**************************************************************/
 
 #include <gtest/gtest.h>
+#include <asmatic.h>
 #include <cstdint>
 
 /* Helpers */
@@ -32,6 +33,13 @@ extern "C" {
     extern const uint64_t tests_inc_STACK_SLOT_SIZE; // tests/tools/constants.asm
     TestsRsp tests_salign(void);                     // bytes taken by salign, bytes left after usalign
     TestsRsp tests_salignz(uint64_t shift);          // rsp before salignz (rsp moved down by shift), rsp after
+    int tests_canary(uint64_t size);                 // writes size bytes in a buffer of 16 bytes, returns 42
+
+    // called by _canary_fini, same end as the one of start.asm (not linked: it would pull the _start of libasmatic)
+    void stack_smashed(void) noexcept
+    {
+        fatal(nullptr, FATAL_STACK_SMASH);
+    }
 }
 
 /* ------------------------------- salign / usalign ------------------------------- */
@@ -66,3 +74,15 @@ TEST(MacroInc, SalignzKeepsAnAlignedRsp) {
 }
 
 INSTANTIATE_TEST_SUITE_P(MacroInc, MacroIncSalignz, ::testing::Range<uint64_t>(0, 16)); // every rsp % 16
+
+/* ------------------------------- _canary_init / _canary_fini ------------------------------- */
+
+TEST(CanaryInc, ReturnValueKeptWithoutOverflow) {
+    EXPECT_EQ(tests_canary(0), 42);
+    EXPECT_EQ(tests_canary(16), 42); // buffer full
+}
+
+TEST(CanaryInc, OverflowDetected) {
+    EXPECT_EXIT((void) tests_canary(17), ::testing::ExitedWithCode(FATAL_STACK_SMASH), "stack smashing detected"); // one byte is enough
+    EXPECT_EXIT((void) tests_canary(32), ::testing::ExitedWithCode(FATAL_STACK_SMASH), "stack smashing detected"); // return address changed too
+}

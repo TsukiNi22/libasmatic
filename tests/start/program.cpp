@@ -19,7 +19,8 @@ File Description:
 ##  fini calls and of what they received, main returns 42.
 ##  ASMATIC_EXIT=<step>-<action> in the environment: the step (preinit, init,
 ##  main, fini, all of them with all) calls an exit point (exit0, exit1, exit1-odd, exit2, exit3), exit(n)
-##  (code<n>), _exit(n) (quick<n>) or registers atexit functions (atexit...)
+##  (code<n>), _exit(n) (quick<n>), stack_smashed (smashed), __stack_chk_fail (chkfail)
+##  or registers atexit functions (atexit...)
 \**************************************************************/
 
 // xstyle: ignore-file CPP-THIS (_argc / _argv are the globals of _start, not members)
@@ -149,6 +150,10 @@ namespace {
             flush(); // the fini array (which writes the trace) is skipped
             exit3();
         }
+        if (same(action, "smashed"))
+            stack_smashed();
+        if (same(action, "chkfail"))
+            __stack_chk_fail();
         if (same(action, "atexit"))
             registerAtexit();
         if (same(action, "atexit-full"))
