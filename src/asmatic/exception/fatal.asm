@@ -8,7 +8,7 @@
 ; ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 ;
 ;Edition:
-;**  26/12/2026 by Tsukini
+;**  27/12/2026 by Tsukini
 ;
 ;File Name:
 ;**  fatal.asm
@@ -22,10 +22,11 @@
 %include "system/define.inc"
 %include "system/call.inc"
 %include "utils/ascii.inc"
+%include "utils/define.inc"
 
 default rel
 
-section .rodata align=8
+section .rodata align=NATIVE_SIZE
     _ascii_lf: db ASCII_LF
 
     ; fatal's encapsulation message
@@ -45,7 +46,7 @@ section .rodata align=8
     _fatal_unreachable: db "unreachable code reached",                    ASCII_LF, ASCII_NULL
 
     ; setup fatal's default messages table
-    align 2
+    align WORD_SIZE
     _fatal_messages:
         dw _fatal_raw         - _fatal_messages
         dw _fatal_bad_code    - _fatal_messages
@@ -58,7 +59,7 @@ section .rodata align=8
     _fatal_messages_end: ; only used for the assert
 
 ; assert of the _fatal_messages table for potential missing code
-%if (_fatal_messages_end - _fatal_messages) / 2 != FATAL_UNREACHABLE - FATAL_RAW + 1
+%if (_fatal_messages_end - _fatal_messages) / WORD_SIZE != FATAL_UNREACHABLE - FATAL_RAW + 1
     %error "_fatal_messages: one message per FATAL_* code is needed"
 %endif
 
@@ -104,7 +105,7 @@ fatal: ; rdi = message_ptr (must be NULL terminated) -> rdi == NULL then the def
 
     ; set the default message as the displayed one
     lea r11, [_fatal_messages]
-    movsx r12, word [r11 + (rbx - FATAL_RAW) * 2] ; 2 == dw
+    movsx r12, word [r11 + (rbx - FATAL_RAW) * WORD_SIZE] ; table of dw
     add r12, r11
 
 .custom: ; skip the default message setup if there is none (use the default message)
@@ -115,7 +116,7 @@ fatal: ; rdi = message_ptr (must be NULL terminated) -> rdi == NULL then the def
         inc r10 ; inc index
 
         ; check for the null termination
-        cmp byte [r12 + r10], 0
+        cmp byte [r12 + r10], ASCII_NULL
         jne .loop
 
     ; display message

@@ -8,7 +8,7 @@
 ; ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 ;
 ;Edition:
-;**  26/12/2026 by Tsukini
+;**  27/12/2026 by Tsukini
 ;
 ;File Name:
 ;**  start.asm
@@ -20,6 +20,7 @@
 
 %include "exception/define.inc"
 %include "exception/fatal.inc"
+%include "system/args.inc"
 %include "system/call.inc"
 %include "system/define.inc"
 %include "utils/ascii.inc"
@@ -72,7 +73,7 @@ enum STEPS, STEP_FINI
 
 %endmacro
 
-section .bss align=8
+section .bss align=NATIVE_SIZE
     ; program arguments
     global _argc:data PTR_SIZE
     global _argv:data PTR_SIZE
@@ -81,7 +82,7 @@ section .bss align=8
     _argc: resq 1    ; number of arguments
     _argv: resq 1    ; char **, ended by NULL
     _environ: resq 1 ; char **, ended by NULL
-    _auxv: resq 1    ; pairs (type, value), ended by AT_NULL
+    _auxv: resq 1    ; pairs (type, value), ended by AUXV_AT_NULL
 
     ; atexit (executed after main and before fini)
     __prefini_array_start: resq ATEXIT_MAX
@@ -94,7 +95,7 @@ section .bss align=8
     _step: resb 1 ; the step of the _start execution (the 'setup' and 'exit' steps aren't useful and ignored by this counter)
     _origin: resb 1 ; allow origin detection (0 == here, 1 == call) -> only used with _exit
 
-section .rodata align=8
+section .rodata align=NATIVE_SIZE
     ; panic's error message (NULL terminated)
     _panic_init:    db "exit0 called during or after init",   ASCII_LF, ASCII_NULL
     _panic_main:    db "exit1 called during or after main",   ASCII_LF, ASCII_NULL
@@ -158,8 +159,8 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
 
     ; store argc, argv, envp
     add rsp, STACK_SLOT_SIZE * 4               ; set the stack ptr at the origin to get the different arguments from the stack
-    mov r12, [rsp]                             ; argc
-    lea r13, [rsp + STACK_SLOT_SIZE]           ; argv
+    mov r12, [rsp + ARGS_ARGC]                 ; argc
+    lea r13, [rsp + ARGS_ARGV]                 ; argv
     lea r14, [r13 + r12 * PTR_SIZE + PTR_SIZE] ; envp
     sub rsp, STACK_SLOT_SIZE * 4               ; set back the stack ptr
 
@@ -189,7 +190,7 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
     ; exec preinit
     lea rdi, [__preinit_array_start]
     lea rsi, [__preinit_array_end]
-    mov rdx, 4 ; number of args
+    mov rdx, ARGS_COUNT ; number of args
     call call_array2_
 
     mov rsp, rbp
@@ -209,7 +210,7 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
     ; exec init
     lea rdi, [__init_array_start]
     lea rsi, [__init_array_end]
-    mov rdx, 4 ; number of args
+    mov rdx, ARGS_COUNT ; number of args
     call call_array2_
 
     mov rsp, rbp

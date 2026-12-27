@@ -8,7 +8,7 @@
 ; ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 ;
 ;Edition:
-;**  11/12/2026 by Tsukini
+;**  27/12/2026 by Tsukini
 ;
 ;File Name:
 ;**  call.asm
@@ -56,13 +56,13 @@ section .text
     jz call_range.exit
 %endmacro
 
-call_array: ; rdi = array_ptr, rsi = size
+call_array: ; rdi = array_ptr
     _setup PTR_SIZE
 
     ; switch to the real execution
     jmp call_range
 
-call_rarray: ; rdi = array_ptr, rsi = size
+call_rarray: ; rdi = array_ptr
     _setup -PTR_SIZE
 
     ; invert the start & end for the array_ptr
@@ -73,7 +73,7 @@ call_rarray: ; rdi = array_ptr, rsi = size
 
 call_range: ; rdi = array_ptr, rsi = size, rdx = step
 
-    ; check if the ptr is null (already cheked due to the arraylen call)
+    ; check if the ptr is null (already checked due to the arraylen call)
     ;test rdi, rdi
     ;jz .error
 
@@ -129,7 +129,7 @@ call_array_: ; rdi = array_start, rsi = array_end
     mov rdx, PTR_SIZE
     jmp call_range_
 
-call_rarray_: ; rdi = array_start, rsi = array_en
+call_rarray_: ; rdi = array_start, rsi = array_end
     _check
 
     ; invert start & end
