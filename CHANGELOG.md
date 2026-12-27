@@ -18,7 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [pre-release]
+## [pre-release] (empty)
+
+## [v0.9.0-pre] - 2026-12-27
 ### Changed
 - **[MAJOR]** `atexit`: panic (message on stderr, exit code 3) when the atexit functions have already started, the function was registered but never run before
 - Every source has a `.note.GNU-stack` section: no executable stack asked, whatever the default of the linker
@@ -30,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `system/tls.inc`: `ARCH_SET_FS`, `ARCH_GET_FS`, `ARCH_SET_GS`, `ARCH_GET_GS`
 - `SYS_ARCH_PRCTL` in `system/call.inc`, `NATIVE_SIZE` in `system/define.inc`, `REG_SIZE` in `utils/define.inc`
 - Tests: the new constants, the canary macros, `stack_smashed`, `__stack_chk_fail`, the `atexit` panic
+
+[v0.9.0-pre]: https://github.com/TsukiNi22/libasmatic/compare/v0.8.0-pre...v0.9.0-pre
 
 ## [v0.8.0-pre] - 2026-12-26
 ### Changed
