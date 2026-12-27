@@ -321,3 +321,5 @@ atexit: ; rdi = function ptr -> void (*)(void)
 .error:
     mov rax, KO
     ret
+
+section .note.GNU-stack noalloc noexec nowrite progbits ; only for compatibility with other language/gcc/ect...

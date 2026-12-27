@@ -171,3 +171,5 @@ set_args: ; r14 = args number, r15 = start of the args in stack
 
 .exit:
     ret
+
+section .note.GNU-stack noalloc noexec nowrite progbits ; only for compatibility with other language/gcc/ect...

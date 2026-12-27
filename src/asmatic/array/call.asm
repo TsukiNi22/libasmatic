@@ -175,3 +175,5 @@ call_range_: ; rdi = array_start, rsi = array_end, rdx = step
 .error:
     mov rax, KO
     ret
+
+section .note.GNU-stack noalloc noexec nowrite progbits ; only for compatibility with other language/gcc/ect...

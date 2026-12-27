@@ -57,3 +57,5 @@ arraylen: ; rdi = ptr, rsi = item size
 
 .exit:
     ret
+
+section .note.GNU-stack noalloc noexec nowrite progbits ; only for compatibility with other language/gcc/ect...

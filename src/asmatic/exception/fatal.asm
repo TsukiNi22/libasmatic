@@ -160,3 +160,5 @@ fatal: ; rdi = message_ptr (must be NULL terminated) -> rdi == NULL then the def
 
     ; if this is reach idk how and why, something dark is happening here O_o
     ud2 ; should never be able to execute that instruction
+
+section .note.GNU-stack noalloc noexec nowrite progbits ; only for compatibility with other language/gcc/ect...

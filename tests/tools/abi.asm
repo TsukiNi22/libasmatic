@@ -193,4 +193,4 @@ tests_probe%1:
     probe 2
     probe 3
 
-section .note.GNU-stack noalloc noexec nowrite progbits
+section .note.GNU-stack noalloc noexec nowrite progbits ; only for compatibility with other language/gcc/ect...
