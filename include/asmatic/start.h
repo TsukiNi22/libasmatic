@@ -43,7 +43,7 @@ void exit3(void) ASMATIC_NOTHROW ASMATIC_NORETURN; // jumps to exit_group with t
 void _exit(int code) ASMATIC_NORETURN; // exit_group at once (atexit & fini skipped), like exit3 but with code as the exit code; no noexcept: same declaration as <unistd.h>
 
 /* functions run at the exit (main returned or exit called), before the fini array, last registered first */
-int atexit(void (*function)(void)) ASMATIC_NOTHROW; // registers function (32 at most): ASMATIC_OK, ASMATIC_KO when NULL or full
+int atexit(void (*function)(void)) ASMATIC_NOTHROW; // registers function (32 at most): ASMATIC_OK, ASMATIC_KO when NULL or full, panic when the atexit functions have already started
 
 /* globals written by _start before the init arrays */
 extern long _argc;           // number of arguments

@@ -97,10 +97,11 @@ section .bss align=NATIVE_SIZE
 
 section .rodata align=NATIVE_SIZE
     ; panic's error message (NULL terminated)
-    _panic_init:    db "exit0 called during or after init",   ASCII_LF, ASCII_NULL
-    _panic_main:    db "exit1 called during or after main",   ASCII_LF, ASCII_NULL
-    _panic_prefini: db "exit called during or after prefini", ASCII_LF, ASCII_NULL
-    _panic_fini:    db "exit2 called during or after fini",   ASCII_LF, ASCII_NULL
+    _panic_init:    db "exit0 called during or after init",     ASCII_LF, ASCII_NULL
+    _panic_main:    db "exit1 called during or after main",     ASCII_LF, ASCII_NULL
+    _panic_prefini: db "exit called during or after prefini",   ASCII_LF, ASCII_NULL
+    _panic_fini:    db "exit2 called during or after fini",     ASCII_LF, ASCII_NULL
+    _panic_atexit:  db "atexit called during or after prefini", ASCII_LF, ASCII_NULL
 
 section .text
     global _start:function ; entry point
@@ -299,6 +300,10 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
     call fatal
 
 atexit: ; rdi = function ptr -> void (*)(void)
+
+    ; can only be called before its table execution
+    ; xstyle: ignore-next ASM-STACK-ALIGN (panic never returns and only does syscalls)
+    _check_step STEP_PREFINI, _panic_atexit
 
     ; check the ptr
     test rdi, rdi
