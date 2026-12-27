@@ -8,7 +8,7 @@
 ; ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 ;
 ;Edition:
-;**  08/12/2026 by Tsukini
+;**  27/12/2026 by Tsukini
 ;
 ;File Name:
 ;**  call.inc
@@ -52,6 +52,7 @@ SYS_EXIT       equ 60  ; actual thread only
 SYS_EXIT_GROUP equ 231 ; whole process
 SYS_WAIT4      equ 61
 SYS_KILL       equ 62
+SYS_ARCH_PRCTL equ 158 ; fs / gs base (ARCH_* in system/tls.inc)
 
 ; time
 SYS_NANOSLEEP     equ 35

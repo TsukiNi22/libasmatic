@@ -8,7 +8,7 @@
 ; ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 ;
 ;Edition:
-;**  08/12/2026 by Tsukini
+;**  18/12/2026 by Tsukini
 ;
 ;File Name:
 ;**  define.inc

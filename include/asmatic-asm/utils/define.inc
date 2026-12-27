@@ -8,7 +8,7 @@
 ; ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 ;
 ;Edition:
-;**  26/12/2026 by Tsukini
+;**  27/12/2026 by Tsukini
 ;
 ;File Name:
 ;**  define.inc
@@ -27,6 +27,7 @@ WORD_SIZE  equ 2 ; dw
 DWORD_SIZE equ 4 ; dd
 QWORD_SIZE equ 8 ; dq
 PTR_SIZE   equ 8 ; pointer, size_t (x86-64)
+REG_SIZE   equ 8 ; general register (rax, rdi...)
 
 ; sign bit of the integer types (bit n - 1)
 INT8_SIGN_BIT  equ 0x80
