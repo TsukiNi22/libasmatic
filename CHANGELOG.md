@@ -24,7 +24,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - **[MAJOR]** `atexit`: panic (message on stderr, exit code 3) when the atexit functions have already started, the function was registered but never run before
 - Every source has a `.note.GNU-stack` section: no executable stack asked, whatever the default of the linker
-
 ### Added
 - `stack_smashed` / `__stack_chk_fail`: called when a stack canary changed, `fatal` with `FATAL_STACK_SMASH` (exit code 4), declared in `start.h`, not in `asmatic::pruned`
 - `system/canary.inc`: `CANARY_OFFSET` and the `_canary_init` / `_canary_fini` macros (`fs` must be set, `_start` does not do it yet)
@@ -33,42 +32,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SYS_ARCH_PRCTL` in `system/call.inc`, `NATIVE_SIZE` in `system/define.inc`, `REG_SIZE` in `utils/define.inc`
 - Tests: the new constants, the canary macros, `stack_smashed`, `__stack_chk_fail`, the `atexit` panic
 
-[v0.9.0-pre]: https://github.com/TsukiNi22/libasmatic/compare/v0.8.0-pre...v0.9.0-pre
-
 ## [v0.8.0-pre] - 2026-12-26
 ### Changed
 - **[MAJOR]** `EOF` and the `ASCII_*` characters moved from `utils/define.inc` to `utils/ascii.inc`
 - **[MAJOR]** `ASCII_NUL` renamed `ASCII_NULL`
 - **[MAJOR]** `exit`, `exit0`, `exit1`, `exit2`: panic (message on stderr, exit code 3) when their step has already started, an endless loop before
-
 ### Fixed
 - The `.inc` files including another one were not found with `-I <prefix>/include` only: CMake now also gives `<prefix>/include/asmatic-asm` to NASM, the README gives both
 - Tests: Asan link (the `_start` of the library clashed with the one of the libc)
-
 ### Added
 - `fatal(message, code)`, `panic(message)`, `terminate(code)`: end the program without the atexit functions nor the fini array (`exception/fatal.h`, section `_Exception`, also in `asmatic::pruned`)
 - `exception/fatal.inc`: exit codes `FATAL_RAW` (1) to `FATAL_UNREACHABLE` (8), each one with a default message
 - Tests: `fatal`, `panic`, `terminate`, the step guards of `_start`, the `_Exception` section, the symbols of the pruned library
-
-[v0.8.0-pre]: https://github.com/TsukiNi22/libasmatic/compare/v0.7.0-pre...v0.8.0-pre
 
 ## [v0.7.0-pre] - 2026-12-18
 ### Changed
 - **[MAJOR]** `exit2`: jumps after the atexit functions, the fini array is now run (the old `exit2`, fini skipped, is `exit3`)
 - `_start`: the atexit functions run after `main` / `exit`, before the fini array (last registered first)
 - Global symbols typed with their ELF size: functions `:function`, variables `:data N` (`_argc`, `_argv`, `_environ`, `_auxv`, the test tools)
-
 ### Fixed
 - `call_array2_` / `call_rarray2_`: the argument count compared unsigned on 64 bits (`jbe` on `r14`, a signed 32 bits `jle` on `r14d` before)
 - `.bss` of `_start` and of the ABI probes aligned on 8 (NASM gives it 4)
-
 ### Added
 - `atexit(function)`: registers up to 32 functions run at the exit (`ASMATIC_OK`, `ASMATIC_KO` when `NULL` or full)
 - `exit3` (atexit functions and fini skipped) and `_exit(code)` (`exit_group(code)` at once), declared in `start.h`
 - `ASMATIC_THREAD_LOCAL` in `define.h` (`thread_local` in C++, `_Thread_local` in C)
 - Tests: `exit2`, `exit3`, `_exit`, `atexit` (order, `exit` code, skipped by `exit2`, `NULL` refused, 33rd refused)
-
-[v0.7.0-pre]: https://github.com/TsukiNi22/libasmatic/compare/v0.6.0-pre...v0.7.0-pre
 
 ## [v0.6.0-pre] - 2026-12-17
 ### Added
@@ -80,13 +69,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: `notify-docker-image` sends `libasmatic-released` to docker-image after a package publication (`ci`, `global`, `pruned` rebuilt)
 - Docs: the `pruned` Docker image (`ghcr.io/tsukini22/pruned`: static `nasm`, `ld`, `tcc`, `bash` and `libasmatic-pre`, from scratch)
 
-[v0.6.0-pre]: https://github.com/TsukiNi22/libasmatic/compare/v0.5.1-pre...v0.6.0-pre
-
 ## [v0.5.1-pre] - 2026-12-14
 ### Fixed
 - `_start`: the bounds of the preinit / init / fini arrays loaded with a `rip` relative `lea` (an absolute `mov` before), no text relocation when linked with `-pie` / `-static-pie`
-
-[v0.5.1-pre]: https://github.com/TsukiNi22/libasmatic/compare/v0.5.0-pre...v0.5.1-pre
 
 ## [v0.5.0-pre] - 2026-12-11
 ### Changed
@@ -94,26 +79,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **[MAJOR]** Globals of `_start` renamed `_environ`, `_auxv` (`environ`, `auxv` before)
 - `_start`, `call_array2_` / `call_rarray2_`: stack alignment written with the macros of `utils/macro.inc`
 - Docs: libasmatic is standalone, no libc, no C++ standard library, no external library
-
 ### Fixed
 - `exit(code)`: the low byte of `code` is the exit code, the fini array still runs
 - `exit2`: exits with the code of `main` / `exit`, `0` before `main`
 - `exit0` / `exit1` called from any function: the next steps get `argc`, `argv`, `envp`, `auxv` again
-
 ### Added
 - `utils/macro.inc`: `salign` / `usalign` (one stack slot), `salignz` (`rsp` down to a multiple of 16)
 - Unit tests of the exit points called from each step (preinit, init, main, fini) and of the exit code
 - Unit tests of the stack macros, of the sections of `asmatic.h`, compile tests (C++ standard headers after `asmatic.h`, C)
 
-[v0.5.0-pre]: https://github.com/TsukiNi22/libasmatic/compare/v0.4.0-pre...v0.5.0-pre
-
 ## [v0.4.0-pre] - 2026-12-11
 ### Changed
 - Unit tests of `strlen` renamed `tests/string/len.cpp`, mirror of `src/asmatic/`
-
 ### Fixed
 - ASan unit tests: the `strlen` of libasmatic is linked, not the ASan interceptor
-
 ### Added
 - C / C++ header `asmatic.h`: sections `_AsmString`, `_AsmArray`, `_AsmStart` (nothing defined = everything)
 - `asmatic/define.h`, one header per source file, `asmatic/version.h` generated by CMake
@@ -121,19 +100,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Unit tests of `_start`: program without libc (arrays, arguments, environment, globals, exit code)
 - Unit tests of every `.inc` constant, callee-saved registers of `strlen` and `arraylen`
 
-[v0.4.0-pre]: https://github.com/TsukiNi22/libasmatic/compare/v0.3.0-pre...v0.4.0-pre
-
 ## [v0.3.0-pre] - 2026-12-11
 ### Changed
 - **[MAJOR]** CMake target renamed `asmatic`: `find_package(asmatic)`, `asmatic::asmatic` (packages unchanged)
 - **[MAJOR]** Sources in `src/asmatic/`, NASM include files in `include/asmatic-asm/` (`error/` renamed `exception/`)
 - `_start`: fini array called last to first, offsets written with the `.inc` constants
-
 ### Fixed
 - `default rel` in every source: the functions link into a PIE
 - `_start`: `argc`, `argv`, `envp` read at the right place, `rbp` = 0 at the entry
 - `_start`: stack aligned for every call, also when `exit` is called from a function
-
 ### Added
 - `utils/limits.inc` (`INTn_MIN`, `INTn_MAX`, `UINTn_MAX`) and `utils/enum.inc` (`enum_new` / `enum`)
 - `utils/define.inc`: sizes, sign bits, masks, `NULL`, `TRUE` / `FALSE`, `EOF`, `ASCII_*`
@@ -144,21 +119,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `_start`: `.preinit_array`, globals `environ`, `auxv`, `_argc`, `_argv`
 - `_start`: exit points `exit`, `exit0`, `exit1`, `exit2`
 
-[v0.3.0-pre]: https://github.com/TsukiNi22/libasmatic/compare/v0.2.0-pre...v0.3.0-pre
-
 ## [v0.2.0-pre] - 2026-12-09
+### Changed
+- NASM include folders of the library sources, workflow cache keys with the `.inc` files
 ### Added
 - `_start`: entry point without libc (argc, argv, envp, auxv given to `main`, init / fini arrays, `exit_group`)
 - `strlen` and `arraylen` (items of any size, ended by an all-zero item), `-1` (`KO`) on error
 - Include files `libasmatic/error/define.inc` (`OK`, `KO`) and `libasmatic/system/call.inc` (system call numbers)
-
 ### Removed
 - C header `libasmatic/asmatic.h` and `asm_strlen` (replaced by `strlen`)
-
-### Changed
-- NASM include folders of the library sources, workflow cache keys with the `.inc` files
-
-[v0.2.0-pre]: https://github.com/TsukiNi22/libasmatic/releases/tag/v0.2.0-pre
 
 ## [v0.1.0-pre] - 2026-12-08
 ### Added
@@ -167,4 +136,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GoogleTest unit tests (Debug and AddressSanitizer), RPM / DEB / Arch packages (`-op`, `-db`, `-as`, `-dev`)
 - Workflows: lint, unit tests, build, signed packages on `gh-pages`, GitHub release, docs
 
+[pre-release]: https://github.com/TsukiNi22/libasmatic/compare/v0.9.0-pre...HEAD
+[v0.9.0-pre]: https://github.com/TsukiNi22/libasmatic/compare/v0.8.0-pre...v0.9.0-pre
+[v0.8.0-pre]: https://github.com/TsukiNi22/libasmatic/compare/v0.7.0-pre...v0.8.0-pre
+[v0.7.0-pre]: https://github.com/TsukiNi22/libasmatic/compare/v0.6.0-pre...v0.7.0-pre
+[v0.6.0-pre]: https://github.com/TsukiNi22/libasmatic/compare/v0.5.1-pre...v0.6.0-pre
+[v0.5.1-pre]: https://github.com/TsukiNi22/libasmatic/compare/v0.5.0-pre...v0.5.1-pre
+[v0.5.0-pre]: https://github.com/TsukiNi22/libasmatic/compare/v0.4.0-pre...v0.5.0-pre
+[v0.4.0-pre]: https://github.com/TsukiNi22/libasmatic/compare/v0.3.0-pre...v0.4.0-pre
+[v0.3.0-pre]: https://github.com/TsukiNi22/libasmatic/compare/v0.2.0-pre...v0.3.0-pre
+[v0.2.0-pre]: https://github.com/TsukiNi22/libasmatic/releases/tag/v0.2.0-pre
 [v0.1.0-pre]: https://github.com/TsukiNi22/libasmatic/releases/tag/v0.1.0-pre
+
+---
