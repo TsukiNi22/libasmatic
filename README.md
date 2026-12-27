@@ -100,9 +100,12 @@ extern strlen
 | `asmatic.h` | Sections `_Start`, `_String`, `_Array`, `_Exception` (all by default) |
 | `asmatic-asm/exception/define.inc` | `OK` (0), `KO` (-1) |
 | `asmatic-asm/exception/fatal.inc` | `FATAL_*` exit codes of `fatal` / `panic` |
+| `asmatic-asm/system/args.inc` | `ARGS_*`, `AUXV_*`, `AUXV_AT_*`, `MAX_ARG_*`: `argc` to `auxv` |
 | `asmatic-asm/system/call.inc` | `SYS_*` system call numbers |
-| `asmatic-asm/system/define.inc` | `PAGE_SIZE`, `STACK_ALIGN`, `STACK_SLOT_SIZE`, `STDIN_FILENO`-`STDERR_FILENO` |
+| `asmatic-asm/system/canary.inc` | `CANARY_OFFSET`, `_canary_init` / `_canary_fini` macros |
+| `asmatic-asm/system/define.inc` | `NATIVE_SIZE`, `PAGE_SIZE`, `STACK_ALIGN`, `STACK_SLOT_SIZE`, `STDIN_FILENO`-`STDERR_FILENO` |
 | `asmatic-asm/system/limits.inc` | `PATH_MAX`, `NAME_MAX`, `PIPE_BUF`, `IOV_MAX`, `REG_ARGS_MAX` |
+| `asmatic-asm/system/tls.inc` | `ARCH_SET_FS`, `ARCH_GET_FS`, `ARCH_SET_GS`, `ARCH_GET_GS` (`arch_prctl`) |
 | `asmatic-asm/utils/define.inc` | `*_SIZE`, masks, `NULL`, `TRUE` / `FALSE` |
 | `asmatic-asm/utils/ascii.inc` | `EOF`, `ASCII_*` control characters |
 | `asmatic-asm/utils/limits.inc` | `INTn_MIN`, `INTn_MAX`, `UINTn_MAX` (8, 16, 32, 64 bits) |
@@ -124,6 +127,7 @@ extern strlen
 | `fatal` | `rdi` = message, `rsi` = `FATAL_*` code | message on stderr (default one when `NULL`), then `exit_group(code)`: no atexit, no fini |
 | `panic` | `rdi` = message | `fatal(message, FATAL_PANIC)` |
 | `terminate` | `rdi` = code (low byte kept) | `exit_group(code)` at once, no message |
+| `stack_smashed`, `__stack_chk_fail` | - | canary changed: `fatal(NULL, FATAL_STACK_SMASH)`, exit code 4 |
 | `_argc`, `_argv`, `_environ`, `_auxv` | - | globals set by `_start` before the init arrays |
 
 > [!IMPORTANT]
@@ -131,7 +135,10 @@ extern strlen
 > Without a dynamic loader the program must not be a PIE (nothing relocates the init arrays).
 
 > [!NOTE]
-> `exit`, `exit0`, `exit1` and `exit2` panic (exit code 3) when their step has already started.
+> `exit`, `exit0`, `exit1`, `exit2` and `atexit` panic (exit code 3) when their step has already started.
+
+> [!WARNING]
+> `_start` does not set `fs` yet: compile C / C++ with `-fno-stack-protector`, no canary macro.
 
 > [!NOTE]
 > `asmatic::pruned` has no `_start`, `exit*` or globals: it links with the `_start` of the libc.
