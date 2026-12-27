@@ -36,6 +36,9 @@ __pycache__
 _CPack_Packages/
 ## End of project outputs
 
-# Personal files
-/main.asm
+# Personal files (root only)
+/*.asm
+/*.inc
+/audit/
+/explain/
 .info
