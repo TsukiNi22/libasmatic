@@ -41,4 +41,4 @@ Every function follows the System V ABI (Linux x86-64), so C can call it directl
 
 ## Position independent {#position}
 
-Every address is computed from the current instruction (`default rel`): the library links into a normal executable and into a PIE. Its limit without a dynamic loader is in the [FAQ](page:faq#pie).
+Every address is computed from the current instruction (`default rel`): the library links into a normal executable and into a PIE. The [FAQ](page:faq#pie) lists the link modes.

@@ -10,7 +10,18 @@ gcc lie `crt1.o` d'abord, sans rien dire. Ajouter `-nostartfiles`, voir [Premier
 
 ## Le programme peut-il être un PIE ? {#pie}
 
-Avec un chargeur dynamique, oui. En PIE statique, non : rien ne corrige les adresses des tableaux init et fini, donc les constructeurs et destructeurs plantent. Utiliser `-static -fno-pie`.
+Oui, avec ou sans chargeur dynamique :
+
+| Lien | Qui corrige les adresses |
+|---|---|
+| `-static -fno-pie` | Personne : le programme est toujours chargé à la même adresse |
+| `-static-pie` | `_start` |
+| `-pie` | `ld.so`, qui lance aussi le tableau preinit |
+
+> [!NOTE]
+> Jusqu'à la v0.10.0-pre, les constructeurs et destructeurs plantent en PIE statique : utiliser `-static -fno-pie`.
+
+`_start` ne lit pas les relocations compactes : ne pas lier un PIE statique avec `-z pack-relative-relocs`.
 
 ## Que veut dire mon code de sortie ? {#exit-code}
 

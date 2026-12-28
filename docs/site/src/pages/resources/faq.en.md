@@ -12,7 +12,18 @@ gcc links `crt1.o` first, without any message. Add `-nostartfiles`, see [First p
 
 ## Can the program be a PIE? {#pie}
 
-With a dynamic loader, yes. In a static PIE, no: nothing corrects the addresses of the init and fini arrays, so constructors and destructors crash. Use `-static -fno-pie`.
+Yes, with or without a dynamic loader:
+
+| Link | Who corrects the addresses |
+|---|---|
+| `-static -fno-pie` | Nobody: the program is always loaded at the same address |
+| `-static-pie` | `_start` |
+| `-pie` | `ld.so`, which also runs the preinit array |
+
+> [!NOTE]
+> Up to v0.10.0-pre, constructors and destructors crash in a static PIE: use `-static -fno-pie`.
+
+`_start` does not read the packed relocations: don't link a static PIE with `-z pack-relative-relocs`.
 
 ## What does my exit code mean? {#exit-code}
 

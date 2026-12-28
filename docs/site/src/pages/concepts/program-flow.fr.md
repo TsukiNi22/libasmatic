@@ -8,8 +8,8 @@ keywords = "_start main exit atexit preinit init fini constructeur destructeur e
 
 | Étape | Ce qui tourne | Ordre |
 |---|---|---|
-| 1. Préparation | Globales (`_argc`, `_argv`, `_environ`, `_auxv`), puis `fs` ([TLS et canari](page:tls)) | - |
-| 2. preinit | `.preinit_array` | de la première à la dernière |
+| 1. Préparation | Globales (`_argc`, `_argv`, `_environ`, `_auxv`), adresses d'un [PIE statique](page:faq#pie), puis `fs` ([TLS et canari](page:tls)) | - |
+| 2. preinit | `.preinit_array` (déjà fait par `ld.so` dans un programme `-pie`) | de la première à la dernière |
 | 3. init | `.init_array` : les constructeurs C / C++ | de la première à la dernière |
 | 4. main | `main(argc, argv, envp, auxv)` | - |
 | 5. atexit | Fonctions données à [`atexit`](page:start#atexit) | dernière enregistrée d'abord |

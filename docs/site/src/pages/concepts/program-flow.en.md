@@ -10,8 +10,8 @@ keywords = "_start main exit atexit preinit init fini constructor destructor exi
 
 | Step | What runs | Order |
 |---|---|---|
-| 1. Setup | Globals (`_argc`, `_argv`, `_environ`, `_auxv`), then `fs` ([TLS and canary](page:tls)) | - |
-| 2. preinit | `.preinit_array` | first to last |
+| 1. Setup | Globals (`_argc`, `_argv`, `_environ`, `_auxv`), the addresses of a [static PIE](page:faq#pie), then `fs` ([TLS and canary](page:tls)) | - |
+| 2. preinit | `.preinit_array` (already done by `ld.so` in a `-pie` program) | first to last |
 | 3. init | `.init_array`: the C / C++ constructors | first to last |
 | 4. main | `main(argc, argv, envp, auxv)` | - |
 | 5. atexit | Functions given to [`atexit`](page:start#atexit) | last registered first |

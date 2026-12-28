@@ -39,4 +39,4 @@ Chaque fonction suit l'ABI System V (Linux x86-64) : le C peut donc l'appeler di
 
 ## Indépendant de la position {#position}
 
-Chaque adresse est calculée depuis l'instruction courante (`default rel`) : la bibliothèque se lie dans un exécutable normal et dans un PIE. Sa limite sans chargeur dynamique est dans la [FAQ](page:faq#pie).
+Chaque adresse est calculée depuis l'instruction courante (`default rel`) : la bibliothèque se lie dans un exécutable normal et dans un PIE. La [FAQ](page:faq#pie) liste les modes de lien.

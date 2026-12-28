@@ -104,8 +104,9 @@ extern strlen
 | `asmatic-asm/system/call.inc` | `SYS_*` system call numbers |
 | `asmatic-asm/system/canary.inc` | `CANARY_OFFSET`, `_canary_init` / `_canary_fini` macros |
 | `asmatic-asm/system/define.inc` | `NATIVE_SIZE`, `PAGE_SIZE`, `STACK_ALIGN`, `STACK_SLOT_SIZE`, `STDIN_FILENO`-`STDERR_FILENO` |
+| `asmatic-asm/system/elf.inc` | `EHDR_*`, `PHDR_*`, `DYN_*`, `RELA_*`: layout of an ELF file |
 | `asmatic-asm/system/limits.inc` | `PATH_MAX`, `NAME_MAX`, `PIPE_BUF`, `IOV_MAX`, `REG_ARGS_MAX` |
-| `asmatic-asm/system/tls.inc` | `ARCH_*`, `EHDR_*`, `PHDR_*`, `TLS_*`, `TCB_*`: layout of `fs` |
+| `asmatic-asm/system/tls.inc` | `ARCH_*`, `TLS_*`, `TCB_*`: layout of `fs` (includes `elf.inc`) |
 | `asmatic-asm/utils/define.inc` | `*_SIZE`, masks, `NULL`, `TRUE` / `FALSE` |
 | `asmatic-asm/utils/ascii.inc` | `EOF`, `ASCII_*` control characters |
 | `asmatic-asm/utils/constant.inc` | `GOLDEN_RATIO64` |
@@ -133,7 +134,7 @@ extern strlen
 
 > [!IMPORTANT]
 > `_start` replaces the one of the libc: link with `-nostartfiles` (gcc keeps `crt1.o`'s otherwise, silently).
-> Without a dynamic loader the program must not be a PIE (nothing relocates the init arrays).
+> `-static -fno-pie`, `-static-pie` and `-pie` all work (up to v0.10.0-pre, constructors crash in a `-static-pie`).
 
 > [!NOTE]
 > `exit`, `exit0`, `exit1`, `exit2` and `atexit` panic (exit code 3) when their step has already started.

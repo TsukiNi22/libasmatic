@@ -80,7 +80,7 @@ gcc -static -nostdlib -nostartfiles -fno-pie main.c -lasmatic -o main
 |---|---|
 | `-nostartfiles` | Sans elle gcc garde le `_start` de la libc, sans rien dire |
 | `-nostdlib` | Ni libc, ni libgcc |
-| `-static -fno-pie` | Pas de chargeur dynamique : [le programme ne doit pas être un PIE](page:faq#pie) |
+| `-static -fno-pie` | Pas de chargeur dynamique, adresse fixe. [Un PIE marche aussi](page:faq#pie) |
 
 > [!TIP]
 > `-fstack-protector-all` marche aussi : un débordement de tampon termine le programme avec le [code 4](page:tls#canary).

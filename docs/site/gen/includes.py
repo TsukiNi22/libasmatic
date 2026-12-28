@@ -10,6 +10,7 @@ FILES = {  # shown first, then the others by name: file -> (what it holds in Eng
     "system/call.inc": ("System call numbers (Linux x86-64), given in `rax`.", "Numéros d'appels système (Linux x86-64), donnés dans `rax`."),
     "system/canary.inc": ("The [stack canary](page:tls#canary) in a NASM function.", "Le [canari de pile](page:tls#canary) dans une fonction NASM."),
     "system/define.inc": ("Sizes, stack alignment, standard file descriptors.", "Tailles, alignement de la pile, descripteurs de fichiers standards."),
+    "system/elf.inc": ("Layout of an ELF file (names of `elf.h`): headers, dynamic section, relocations.", "Organisation d'un fichier ELF (noms de `elf.h`) : en-têtes, section dynamique, relocations."),
     "system/limits.inc": ("Limits of the system (names of `limits.h`).", "Limites du système (noms de `limits.h`)."),
     "system/tls.inc": ("What `_start` uses to build the [TLS block](page:tls).", "Ce que `_start` utilise pour construire le [bloc TLS](page:tls)."),
     "utils/ascii.inc": ("End of file and control characters.", "Fin de fichier et caractères de contrôle."),

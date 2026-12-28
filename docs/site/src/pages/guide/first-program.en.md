@@ -82,7 +82,7 @@ gcc -static -nostdlib -nostartfiles -fno-pie main.c -lasmatic -o main
 |---|---|
 | `-nostartfiles` | Without it gcc keeps the `_start` of the libc, silently |
 | `-nostdlib` | No libc, no libgcc |
-| `-static -fno-pie` | No dynamic loader: [the program must not be a PIE](page:faq#pie) |
+| `-static -fno-pie` | No dynamic loader, fixed address. [A PIE works too](page:faq#pie) |
 
 > [!TIP]
 > `-fstack-protector-all` works too: a buffer overflow ends the program with the [code 4](page:tls#canary).

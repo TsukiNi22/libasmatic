@@ -10,6 +10,8 @@
     ["en", "_environ", "start"],
     ["en", "GOLDEN_RATIO64", "includes"],
     ["en", "SYS_WRITE", "includes"],
+    ["en", "RELA_SIZE", "includes"],
+    ["en", "pie", "faq"],
     ["fr", "installer", "installation"],
     ["en", "cmake", "usage"]
 ]
