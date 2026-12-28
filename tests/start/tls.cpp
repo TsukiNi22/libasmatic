@@ -16,7 +16,7 @@ File Name:
 File Description:
 ##  Program started by the _start of libasmatic (no libc), built several times by
 ##  tests/CMakeLists.txt and run by tests/start/start.cpp: checks what tls_setup
-##  prepared, writes canary=<hex> then one !<check> per failed check, main returns 42.
+##  prepared and the corrected addresses (PIE), writes canary=<hex> then one !<check> per failed check, main returns 42.
 ##  With an argument: overflows a buffer, the changed canary must end the program.
 ##  TLS_NONE: no thread_local, TLS_NO_RANDOM: AT_RANDOM hidden from _start,
 ##  TLS_BYTES / TLS_ALIGNMENT: only one thread_local array of this size / alignment
@@ -99,14 +99,38 @@ namespace {
             buffer[i] = 1;
     }
 
-    #if !defined(__PIE__) && !defined(TLS_NONE) && !defined(TLS_BYTES)
-        // not in a PIE: nothing relocates the init array of a static one
-        int initNumber = 0;
+    #ifndef TLS_BYTES
+        // addresses stored in the data: wrong in a static PIE until _start corrects them
+        const char* const volatile texts[] = {"ab", "cde"};
+        int preinitCount = 0;
+        int initCount = 0;
+
+        void preinit(void)
+        {
+            ++preinitCount;
+        }
+        [[gnu::section(".preinit_array"), gnu::used]] void (*const preinitEntry)(void) = preinit;
 
         [[gnu::constructor]] void init(void)
         {
-            initNumber = number;
+            ++initCount;
         }
+
+        // called at a wrong address: crash, the exit code is not 42
+        [[gnu::destructor]] void fini(void)
+        {
+            check(initCount == 1, " !fini");
+        }
+
+        #ifndef TLS_NONE
+            thread_local int* volatile address = &initCount; // address stored in .tdata
+            int initNumber = 0;
+
+            [[gnu::constructor]] void initTls(void)
+            {
+                initNumber = number;
+            }
+        #endif
     #endif
 }
 
@@ -137,9 +161,13 @@ extern "C" int main(int argc, char**)
         check(reinterpret_cast<unsigned long>(&wide) % 32 == 0, " !align");
         number = 6;
         check(*ptr == 6, " !pointer"); // [fs:0] + offset: same variable as the direct access
-        #ifndef __PIE__
-            check(initNumber == 5, " !init"); // tls ready before the init array
-        #endif
+        check(initNumber == 5, " !initTls"); // tls ready before the init array
+        check(address == &initCount, " !address");
+    #endif
+    #ifndef TLS_BYTES
+        check(preinitCount == 1, " !preinit"); // by ld.so or by _start, never both
+        check(initCount == 1, " !init");
+        check(texts[0][1] == 'b' && texts[1][2] == 'e', " !texts");
     #endif
     return 42;
 }

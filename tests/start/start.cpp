@@ -326,6 +326,19 @@ INSTANTIATE_TEST_SUITE_P(Start, StartTls, ::testing::Values("static", "static_pi
     return std::string(info.param);
 });
 
+// ld.so ./prog: AT_BASE is 0, the addresses and the preinit array are still done by ld.so
+TEST(Start, PieGivenToLdSo) {
+    const std::string loader = "/lib64/ld-linux-x86-64.so.2";
+
+    if (access(loader.c_str(), X_OK) != 0)
+        GTEST_SKIP() << loader << " not found";
+    const ProgramResult result = runProgram({"ld.so", TESTS_TLS_PROGRAM "pie"}, {}, loader);
+
+    EXPECT_EQ(result.out.find('!'), std::string::npos) << result.out;
+    EXPECT_EQ(result.err, "");
+    EXPECT_EQ(result.status, 42);
+}
+
 TEST(Start, TlsBlockFull) {
     const ProgramResult result = runTls("full");
 

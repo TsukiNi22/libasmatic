@@ -54,8 +54,11 @@ extern "C" {
         INC(SYS_GETPID), INC(SYS_FORK), INC(SYS_EXECVE), INC(SYS_EXIT), INC(SYS_EXIT_GROUP), INC(SYS_WAIT4), INC(SYS_KILL), INC(SYS_ARCH_PRCTL),
         INC(SYS_NANOSLEEP), INC(SYS_CLOCK_GETTIME), INC(SYS_GETRANDOM),
         INC(CANARY_OFFSET), INC(ARCH_SET_GS), INC(ARCH_SET_FS), INC(ARCH_GET_FS), INC(ARCH_GET_GS),
-        INC(EHDR_OFFSET_ENTRY), INC(PHDR_PT_TLS), INC(PHDR_SIZE),
+        INC(EHDR_OFFSET_TYPE), INC(EHDR_OFFSET_ENTRY), INC(EHDR_OFFSET_PHOFF), INC(EHDR_OFFSET_PHNUM), INC(EHDR_ET_DYN),
+        INC(PHDR_PT_INTERP), INC(PHDR_PT_TLS), INC(PHDR_SIZE),
         INC(PHDR_OFFSET_VADDR), INC(PHDR_OFFSET_FILESZ), INC(PHDR_OFFSET_MEMSZ), INC(PHDR_OFFSET_ALIGN),
+        INC(DYN_SIZE), INC(DYN_OFFSET_TAG), INC(DYN_OFFSET_VALUE), INC(DYN_DT_NULL), INC(DYN_DT_RELA), INC(DYN_DT_RELASZ),
+        INC(RELA_SIZE), INC(RELA_OFFSET_WHERE), INC(RELA_OFFSET_TYPE), INC(RELA_OFFSET_ADDEND), INC(RELA_RELATIVE),
         INC(TLS_ALIGN), INC(TLS_SIZE), INC(TCB_SIZE), INC(TCB_SELF), INC(TCB_CANARY), INC(GOLDEN_RATIO64),
         INC(NATIVE_SIZE), INC(PAGE_SIZE), INC(STACK_ALIGN), INC(STACK_SLOT_SIZE), INC(STDIN_FILENO), INC(STDOUT_FILENO), INC(STDERR_FILENO),
         INC(PATH_MAX), INC(NAME_MAX), INC(PIPE_BUF), INC(IOV_MAX), INC(REG_ARGS_MAX),
@@ -154,6 +157,37 @@ TEST(SystemCanaryInc, OffsetOfTheAbi) {
     EXPECT_EQ(INC(CANARY_OFFSET), 0x28u);
 }
 
+/* ------------------------------- system/elf.inc ------------------------------- */
+
+TEST(SystemElfInc, HeadersLikeElfH) {
+    EXPECT_EQ(INC(EHDR_OFFSET_TYPE), offsetof(Elf64_Ehdr, e_type));
+    EXPECT_EQ(INC(EHDR_OFFSET_ENTRY), offsetof(Elf64_Ehdr, e_entry));
+    EXPECT_EQ(INC(EHDR_OFFSET_PHOFF), offsetof(Elf64_Ehdr, e_phoff));
+    EXPECT_EQ(INC(EHDR_OFFSET_PHNUM), offsetof(Elf64_Ehdr, e_phnum));
+    EXPECT_EQ(INC(EHDR_ET_DYN), static_cast<uint64_t>(ET_DYN));
+    EXPECT_EQ(INC(PHDR_PT_INTERP), static_cast<uint64_t>(PT_INTERP));
+    EXPECT_EQ(INC(PHDR_PT_TLS), static_cast<uint64_t>(PT_TLS));
+    EXPECT_EQ(INC(PHDR_SIZE), sizeof(Elf64_Phdr));
+    EXPECT_EQ(INC(PHDR_OFFSET_VADDR), offsetof(Elf64_Phdr, p_vaddr));
+    EXPECT_EQ(INC(PHDR_OFFSET_FILESZ), offsetof(Elf64_Phdr, p_filesz));
+    EXPECT_EQ(INC(PHDR_OFFSET_MEMSZ), offsetof(Elf64_Phdr, p_memsz));
+    EXPECT_EQ(INC(PHDR_OFFSET_ALIGN), offsetof(Elf64_Phdr, p_align));
+}
+
+TEST(SystemElfInc, RelocationsLikeElfH) {
+    EXPECT_EQ(INC(DYN_SIZE), sizeof(Elf64_Dyn));
+    EXPECT_EQ(INC(DYN_OFFSET_TAG), offsetof(Elf64_Dyn, d_tag));
+    EXPECT_EQ(INC(DYN_OFFSET_VALUE), offsetof(Elf64_Dyn, d_un));
+    EXPECT_EQ(INC(DYN_DT_NULL), static_cast<uint64_t>(DT_NULL));
+    EXPECT_EQ(INC(DYN_DT_RELA), static_cast<uint64_t>(DT_RELA));
+    EXPECT_EQ(INC(DYN_DT_RELASZ), static_cast<uint64_t>(DT_RELASZ));
+    EXPECT_EQ(INC(RELA_SIZE), sizeof(Elf64_Rela));
+    EXPECT_EQ(INC(RELA_OFFSET_WHERE), offsetof(Elf64_Rela, r_offset));
+    EXPECT_EQ(INC(RELA_OFFSET_TYPE), offsetof(Elf64_Rela, r_info)); // low half of r_info
+    EXPECT_EQ(INC(RELA_OFFSET_ADDEND), offsetof(Elf64_Rela, r_addend));
+    EXPECT_EQ(INC(RELA_RELATIVE), static_cast<uint64_t>(R_X86_64_RELATIVE));
+}
+
 /* ------------------------------- system/tls.inc ------------------------------- */
 
 TEST(SystemTlsInc, SameCodesAsTheKernel) {
@@ -161,16 +195,6 @@ TEST(SystemTlsInc, SameCodesAsTheKernel) {
     EXPECT_EQ(INC(ARCH_SET_FS), static_cast<uint64_t>(ARCH_SET_FS));
     EXPECT_EQ(INC(ARCH_GET_FS), static_cast<uint64_t>(ARCH_GET_FS));
     EXPECT_EQ(INC(ARCH_GET_GS), static_cast<uint64_t>(ARCH_GET_GS));
-}
-
-TEST(SystemTlsInc, SameLayoutAsElfH) {
-    EXPECT_EQ(INC(EHDR_OFFSET_ENTRY), offsetof(Elf64_Ehdr, e_entry));
-    EXPECT_EQ(INC(PHDR_PT_TLS), static_cast<uint64_t>(PT_TLS));
-    EXPECT_EQ(INC(PHDR_SIZE), sizeof(Elf64_Phdr));
-    EXPECT_EQ(INC(PHDR_OFFSET_VADDR), offsetof(Elf64_Phdr, p_vaddr));
-    EXPECT_EQ(INC(PHDR_OFFSET_FILESZ), offsetof(Elf64_Phdr, p_filesz));
-    EXPECT_EQ(INC(PHDR_OFFSET_MEMSZ), offsetof(Elf64_Phdr, p_memsz));
-    EXPECT_EQ(INC(PHDR_OFFSET_ALIGN), offsetof(Elf64_Phdr, p_align));
 }
 
 TEST(SystemTlsInc, BlockAndTcb) {

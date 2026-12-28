@@ -28,6 +28,7 @@
 %include "system/call.inc"
 %include "system/canary.inc"
 %include "system/define.inc"
+%include "system/elf.inc"
 %include "system/limits.inc"
 %include "system/tls.inc"
 %include "utils/ascii.inc"
@@ -39,6 +40,7 @@
 ; exported a second time: the include guards must skip them
 %include "system/args.inc"
 %include "system/canary.inc"
+%include "system/elf.inc"
 %include "system/tls.inc"
 %include "utils/ascii.inc"
 %include "utils/constant.inc"
@@ -93,13 +95,17 @@ section .rodata
     tests_inc_NATIVE_SIZE: dq NATIVE_SIZE ; a %define: export would name it tests_inc_8
     export PAGE_SIZE, STACK_ALIGN, STACK_SLOT_SIZE, STDIN_FILENO, STDOUT_FILENO, STDERR_FILENO
 
+    ; system/elf.inc
+    export EHDR_OFFSET_TYPE, EHDR_OFFSET_ENTRY, EHDR_OFFSET_PHOFF, EHDR_OFFSET_PHNUM, EHDR_ET_DYN
+    export PHDR_PT_INTERP, PHDR_PT_TLS, PHDR_SIZE, PHDR_OFFSET_VADDR, PHDR_OFFSET_FILESZ, PHDR_OFFSET_MEMSZ, PHDR_OFFSET_ALIGN
+    export DYN_SIZE, DYN_OFFSET_TAG, DYN_OFFSET_VALUE, DYN_DT_NULL, DYN_DT_RELA, DYN_DT_RELASZ
+    export RELA_SIZE, RELA_OFFSET_WHERE, RELA_OFFSET_TYPE, RELA_OFFSET_ADDEND, RELA_RELATIVE
+
     ; system/limits.inc
     export PATH_MAX, NAME_MAX, PIPE_BUF, IOV_MAX, REG_ARGS_MAX
 
     ; system/tls.inc
     export ARCH_SET_GS, ARCH_SET_FS, ARCH_GET_FS, ARCH_GET_GS
-    export EHDR_OFFSET_ENTRY
-    export PHDR_PT_TLS, PHDR_SIZE, PHDR_OFFSET_VADDR, PHDR_OFFSET_FILESZ, PHDR_OFFSET_MEMSZ, PHDR_OFFSET_ALIGN
     global tests_inc_TLS_ALIGN:data QWORD_SIZE
     tests_inc_TLS_ALIGN: dq TLS_ALIGN ; a %define: export would name it tests_inc_64
     export TLS_SIZE, TCB_SIZE, TCB_SELF, TCB_CANARY
