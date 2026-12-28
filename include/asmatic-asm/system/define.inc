@@ -21,8 +21,7 @@
 %ifndef ASMATIC_SYSTEM_DEFINE_INC
     %define ASMATIC_SYSTEM_DEFINE_INC
 
-; cpu
-;   %define, not equ: NASM silently ignores an equ in "section ... align=" (alignment of 1)
+; %define, not equ: NASM silently ignores an equ in "section ... align=" (alignment of 1)
 %define NATIVE_SIZE 8 ; native size of the system (64 bits): biggest data read in one access by a general register, alignment of the sections
 
 ; memory

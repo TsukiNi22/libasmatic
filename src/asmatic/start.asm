@@ -8,7 +8,7 @@
 ; ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 ;
 ;Edition:
-;**  27/12/2026 by Tsukini
+;**  28/12/2026 by Tsukini
 ;
 ;File Name:
 ;**  start.asm
@@ -20,10 +20,12 @@
 
 %include "exception/define.inc"
 %include "exception/fatal.inc"
-%include "system/args.inc"
-%include "system/call.inc"
 %include "system/define.inc"
+%include "system/call.inc"
+%include "system/args.inc"
+%include "system/tls.inc"
 %include "utils/ascii.inc"
+%include "utils/constant.inc"
 %include "utils/define.inc"
 %include "utils/macro.inc"
 %include "utils/enum.inc"
@@ -67,13 +69,25 @@ enum STEPS, STEP_FINI
 
     ; interrupt the whole program execution
     lea rdi, [%2]
-    call panic
+    jmp panic ; never returns (jmp and not a call due to the potential stack missalign and don't need the ret ptr since it never return)
 
 .skip_%1: ; allow the skip of the panic throw
 
 %endmacro
 
-section .bss align=NATIVE_SIZE
+section .rodata align=NATIVE_SIZE
+    ; panic's error message (NULL terminated)
+    _panic_init:    db "exit0 called during or after init",     ASCII_LF, ASCII_NULL
+    _panic_main:    db "exit1 called during or after main",     ASCII_LF, ASCII_NULL
+    _panic_prefini: db "exit called during or after prefini",   ASCII_LF, ASCII_NULL
+    _panic_fini:    db "exit2 called during or after fini",     ASCII_LF, ASCII_NULL
+    _panic_atexit:  db "atexit called during or after prefini", ASCII_LF, ASCII_NULL
+
+section .bss align=TLS_ALIGN
+    ; memory space indexed by fs (hardcoded for now)
+    tls_block: resb TLS_SIZE ; maybe replaced by a dynmique alloc in the future (when the mem* section will be done)
+    alignb TLS_ALIGN
+
     ; program arguments
     global _argc:data PTR_SIZE
     global _argv:data PTR_SIZE
@@ -94,14 +108,6 @@ section .bss align=NATIVE_SIZE
     ; utils
     _step: resb 1 ; the step of the _start execution (the 'setup' and 'exit' steps aren't useful and ignored by this counter)
     _origin: resb 1 ; allow origin detection (0 == here, 1 == call) -> only used with _exit
-
-section .rodata align=NATIVE_SIZE
-    ; panic's error message (NULL terminated)
-    _panic_init:    db "exit0 called during or after init",     ASCII_LF, ASCII_NULL
-    _panic_main:    db "exit1 called during or after main",     ASCII_LF, ASCII_NULL
-    _panic_prefini: db "exit called during or after prefini",   ASCII_LF, ASCII_NULL
-    _panic_fini:    db "exit2 called during or after fini",     ASCII_LF, ASCII_NULL
-    _panic_atexit:  db "atexit called during or after prefini", ASCII_LF, ASCII_NULL
 
 section .text
     global _start:function ; entry point
@@ -147,6 +153,9 @@ section .text
     extern __fini_array_start
     extern __fini_array_end
 
+    ; used to compute the shift due to PIE
+    extern __ehdr_start
+
 _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out: none (exit)
     xor ebp, ebp ; ABI (Linux, x86-64)
 
@@ -188,6 +197,10 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
     pop r13
     pop r12
 
+    ; setup fs (thread pointer) and other values, before the first function of the arrays (preinit)
+    ; without it any varibale using fs will result in a crash
+    call tls_setup
+
     push rbp
     mov rbp, rsp
 
@@ -204,7 +217,6 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
 
 .exit0: ; controlled exit point (callable from external function)
 
-    ; xstyle: ignore-next ASM-STACK-ALIGN (panic never returns and only does syscalls)
     _check_step STEP_INIT, _panic_init
     mov byte [_step], STEP_INIT ; 0 (preinit) -> 1 (init)
 
@@ -224,7 +236,6 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
 
 .exit1: ; controlled exit point (callable from external function)
 
-    ; xstyle: ignore-next ASM-STACK-ALIGN (panic never returns and only does syscalls)
     _check_step STEP_MAIN, _panic_main
     mov byte [_step], STEP_MAIN ; 1 (init) -> 2 (main)
 
@@ -237,7 +248,6 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
 
 .exit: ; dil = code | controlled exit point (callable from external function)
 
-    ; xstyle: ignore-next ASM-STACK-ALIGN (panic never returns and only does syscalls)
     _check_step STEP_PREFINI, _panic_prefini
     mov byte [_step], STEP_PREFINI ; 2 (main) -> 3 (prefini)
 
@@ -258,7 +268,6 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
 
 .exit2: ; controlled exit point (callable from external function)
 
-    ; xstyle: ignore-next ASM-STACK-ALIGN (panic never returns and only does syscalls)
     _check_step STEP_FINI, _panic_fini
     mov byte [_step], STEP_FINI ; 3 (prefini) -> 4 (fini)
 
@@ -298,16 +307,14 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
     syscall
 
     ; unreachable code, should never reach here (equivalent to ud2)
-    ; xstyle: ignore-next ASM-UNREACHABLE (guard on purpose)
-    xor edi, edi ; NULL no custom message
+    ; xstyle: ignore-next ASM-UNREACHABLE (safety on purpose: only run if the exit syscall returns)
+    xor edi, edi ; default message
     mov esi, FATAL_UNREACHABLE
-    ; xstyle: ignore-next ASM-FALLTHROUGH (fatal never returns)
-    call fatal
+    jmp fatal ; never returns (jmp and not a call due to the potential stack missalign and don't need the ret ptr since it never return)
 
 atexit: ; rdi = function ptr -> void (*)(void)
 
     ; can only be called before its table execution
-    ; xstyle: ignore-next ASM-STACK-ALIGN (panic never returns and only does syscalls)
     _check_step STEP_PREFINI, _panic_atexit
 
     ; check the ptr
@@ -333,9 +340,144 @@ atexit: ; rdi = function ptr -> void (*)(void)
     mov rax, KO
     ret
 
+; setup the tls 'system'
+tls_setup: ; nothing
+
+    ; init the storage registers at 0 (default value in case of failure or missing values)
+    xor r8d, r8d   ; ptr of the PHDR data table
+    xor r9d, r9d   ; number of element in the PHDR data table
+    xor r10d, r10d ; ptr of 16 random bytes from the kernel
+    mov rax, [_auxv] ; allow access to the value of the stored ptr and not the ptr itself in future compute
+
+    ; extract the value needed (at 0 by default if not found)
+    .auxv: ; loop while not at the end
+        ; extract the type and value from the pair
+        mov rdx, [rax + AUXV_TYPE]  ; type (AT)
+        mov rsi, [rax + AUXV_VALUE] ; value
+
+        ; check for the end
+        cmp rdx, AUXV_AT_NULL ; detect end of the auxv
+        je .break
+
+        ; check if it's one of the wanted value (if it's one of the wanted one then extract it)
+        cmp rdx, AUXV_AT_PHDR
+        cmove r8, rsi
+        cmp rdx, AUXV_AT_PHNUM
+        cmove r9, rsi
+        cmp rdx, AUXV_AT_RANDOM
+        cmove r10, rsi
+
+        ; advance to the next pair
+        add rax, AUXV_SIZE
+        jmp .auxv ; loop
+
+.break: ; break point of the aux loop
+
+    ; store the future fs (first emplacement)
+    lea r11, [tls_block + TLS_SIZE - TCB_SIZE]
+
+    ; extract the value needed (if not found don't init tls variables)
+    .phdr: ; loop while not at the end
+
+        ; check for the end
+        test r9, r9
+        jz .tcb ; no PHDR_PT_TLS, the program has no tls variable (thread_local), only the tcb is needed (thread_data)
+
+        ; if it's the PT_TLS then we can init it (jmp to the tls setup and not directly to the tcb)
+        cmp dword [r8], PHDR_PT_TLS ; p_type (first field)
+        je .tls
+
+        ; advance to the next 'case' to check
+        add r8, PHDR_SIZE
+        dec r9
+        jmp .phdr ; loop
+
+.tls: ; tls variables setup (thread_local), copy .tdata -> fs (.tbss is init to 0 so don't need to have there values, only need the space)
+
+    ; get the alignement (thread_local var, the 'biggest' one)
+    mov rax, [r8 + PHDR_OFFSET_ALIGN]
+
+    ; check if it's below or equal to TLS_ALIGN (64) -> should be a multiple of 64
+    cmp rax, TLS_ALIGN
+    ja .error
+
+    ; check if it's a power of 2 (only 1 bit should be at 1) or 0
+    lea rcx, [rax - 1] ; on power of 2 all the bits below will be switch to 1
+    test rax, rcx ; x & (x - 1) since all the bits are now 1 and the power 0 the result should be 0 with the and
+    jnz .error
+
+    ; transform 0 into a 1 for the next steps (same result)
+    mov ecx, 1
+    test rax, rax
+    cmovz rax, rcx
+
+    ; get the total size of the .tdata and .tbss
+    mov rdx, [r8 + PHDR_OFFSET_MEMSZ]
+
+    ; round to the next align multiple (or stays the same if it's already on it)
+    lea rdx, [rdx + rax - 1] ; go after the next align multiple or stay on the same range if it's equal to one
+    neg rax ; inverte the bits
+    and rdx, rax ; round down to the align multiple
+
+    ; check if the static storage is too small for the computed data
+    cmp rdx, TLS_SIZE - TCB_SIZE ; remove TCB_SIZE ('header') from the TLS_SIZE in the compute
+    ja .error
+
+    ; copy the value into the storage (to be replaced in the future by a memcpy)
+    mov rdi, r11 ; get the fs
+    sub rdi, rdx ; setup the destination (fs - size of tdata+tbss)
+    lea rsi, [_start] ; real address (differnet in PIE, otherwhise 0)
+    sub rsi, [__ehdr_start + EHDR_OFFSET_ENTRY] ; remove the differncee due to the elf header to get the real origin
+    add rsi, [r8 + PHDR_OFFSET_VADDR]  ; origin of the data to copy
+    mov rcx, [r8 + PHDR_OFFSET_FILESZ] ; number of byte to read (only the size of tdata, the tbss data are kept at 0)
+    rep movsb
+
+.tcb: ; tcb data setup (thread_data), thread control block
+
+    ; store the fs ptr
+    mov [r11 + TCB_SELF], r11
+
+    ; check if the 16 random bytes (AUXV_AT_RANDOM) from the kernel where found (otherwhise fallback on cpu counter)
+    test r10, r10
+    jz .fallback
+
+    ; the 16 random bytes exist
+    mov rax, [r10] ; get the first 8 of the 16 random bytes
+    jmp .canary
+
+.fallback: ; no AUXV_AT_RANDOM (never on Linux >= 2.6.29): weaker canary, but not 0
+    rdtsc ; edx:eax
+    shl rdx, 32  ; shift the edx part to the top to accept the eax part with or
+    or rax, rdx  ; fuse edx & eax
+    xor rax, rsp ; add the randomness of the stack address (ASLR)
+    mov rcx, GOLDEN_RATIO64 ; odd constant: spreads the low bits to the high ones
+    imul rax, rcx
+
+.canary: ; store the canary into the thread_data
+    xor al, al ; set the lowest byte to 0 to stop potential read waiting for a NULL
+    mov [r11 + TCB_CANARY], rax
+
+    ; setup the fs with the syscall
+    mov eax, SYS_ARCH_PRCTL
+    mov edi, ARCH_SET_FS
+    mov rsi, r11
+    syscall
+
+    ; check the syscall
+    test rax, rax
+    jnz .error
+
+.exit:
+    ret
+
+.error: ; error during the tls setup
+    xor edi, edi ; default message
+    mov esi, FATAL_TLS
+    jmp fatal ; never returns (jmp and not a call due to the potential stack missalign and don't need the ret ptr since it never return)
+
 ; (ABI) security function for the canary
 __stack_chk_fail: ; terminate the program
-    xor edi, edi ; NULL == no custom message
+    xor edi, edi ; default message
     mov esi, FATAL_STACK_SMASH
     jmp fatal ; jmp, not a call: the stack is damaged
 

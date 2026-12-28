@@ -8,7 +8,7 @@
 ; ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 ;
 ;Edition:
-;**  27/12/2026 by Tsukini
+;**  28/12/2026 by Tsukini
 ;
 ;File Name:
 ;**  canary.inc
