@@ -105,9 +105,10 @@ extern strlen
 | `asmatic-asm/system/canary.inc` | `CANARY_OFFSET`, `_canary_init` / `_canary_fini` macros |
 | `asmatic-asm/system/define.inc` | `NATIVE_SIZE`, `PAGE_SIZE`, `STACK_ALIGN`, `STACK_SLOT_SIZE`, `STDIN_FILENO`-`STDERR_FILENO` |
 | `asmatic-asm/system/limits.inc` | `PATH_MAX`, `NAME_MAX`, `PIPE_BUF`, `IOV_MAX`, `REG_ARGS_MAX` |
-| `asmatic-asm/system/tls.inc` | `ARCH_SET_FS`, `ARCH_GET_FS`, `ARCH_SET_GS`, `ARCH_GET_GS` (`arch_prctl`) |
+| `asmatic-asm/system/tls.inc` | `ARCH_*`, `EHDR_*`, `PHDR_*`, `TLS_*`, `TCB_*`: layout of `fs` |
 | `asmatic-asm/utils/define.inc` | `*_SIZE`, masks, `NULL`, `TRUE` / `FALSE` |
 | `asmatic-asm/utils/ascii.inc` | `EOF`, `ASCII_*` control characters |
+| `asmatic-asm/utils/constant.inc` | `GOLDEN_RATIO64` |
 | `asmatic-asm/utils/limits.inc` | `INTn_MIN`, `INTn_MAX`, `UINTn_MAX` (8, 16, 32, 64 bits) |
 | `asmatic-asm/utils/enum.inc` | `enum_new` / `enum`: auto-incremented constants |
 | `asmatic-asm/utils/macro.inc` | `salign` / `usalign` (8 bytes), `salignz` (16-aligned `rsp`) |
@@ -119,7 +120,7 @@ extern strlen
 | `call_array`, `call_rarray` | `rdi` = array ended by `NULL` | calls each pointer, in order / reversed |
 | `call_array_`, `call_rarray_` | `rdi` = start, `rsi` = end | same on the range `[start, end)` (init / fini arrays) |
 | `call_array2_`, `call_rarray2_` | + `rdx` = n | same, with `n` stack arguments per call |
-| `_start` | - | preinit / init arrays, `main(argc, argv, envp, auxv)`, atexit functions, fini array (both reversed), `exit_group` |
+| `_start` | - | `fs` (TLS, stack canary), preinit / init arrays, `main(argc, argv, envp, auxv)`, atexit functions, fini array (both reversed), `exit_group` |
 | `exit` | `rdi` = code (low byte kept) | atexit functions, fini array, then `exit_group(code)` |
 | `exit0`, `exit1`, `exit2`, `exit3` | - | from any function: before init / main, after the atexit functions, after fini |
 | `_exit` | `rdi` = code (low byte kept) | `exit_group(code)` at once (atexit and fini skipped) |
@@ -137,8 +138,9 @@ extern strlen
 > [!NOTE]
 > `exit`, `exit0`, `exit1`, `exit2` and `atexit` panic (exit code 3) when their step has already started.
 
-> [!WARNING]
-> `_start` does not set `fs` yet: compile C / C++ with `-fno-stack-protector`, no canary macro.
+> [!NOTE]
+> `_start` sets `fs`: `thread_local` and `-fstack-protector*` work without libc.
+> At most 4032 bytes of `thread_local`, aligned on 64 or less: otherwise `fatal` with `FATAL_TLS` (exit code 5).
 
 > [!NOTE]
 > `asmatic::pruned` has no `_start`, `exit*` or globals: it links with the `_start` of the libc.
@@ -231,7 +233,7 @@ cmake --build build --parallel $(nproc)                   # ./unit_tests at the 
 | ------ | --- |
 | `strlen`, `arraylen` | Reference loop, alignments, page guard, errors |
 | `call_*array*` | Order, sizes, arguments (n = 0-12), ABI |
-| `_start` | Program without libc: arrays, arguments, globals, exits |
+| `_start` | Program without libc: arrays, arguments, globals, exits, TLS, canary |
 | `.inc` files | Constants vs libc / kernel headers, stack macros |
 | `asmatic.h` | Sections, standard headers after it, C mode |
 
