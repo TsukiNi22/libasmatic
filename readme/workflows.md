@@ -8,7 +8,7 @@
 | `Build (CI)` | Debug, Asan and Optimized builds, outputs checked (when no packages are built) |
 | `Build - Packages (CI/CD)` | RPM / DEB / Arch packages, signed and published on `gh-pages` |
 | `Release - GitHub (CD)` | GitHub release of a tag, notes from its `CHANGELOG.md` section, packages attached |
-| `Docs - Pages (CD)` | Copies `docs/` on `gh-pages` (https://tsukini22.github.io/libasmatic/docs/) |
+| `Docs - Pages (CD)` | Copies `docs/` (without its sources, `docs/site/`) on `gh-pages` (https://tsukini22.github.io/libasmatic/docs/) |
 | `Sync Packages (CD)` | On `gh-pages`: rebuilds the repository metadata after a manual push |
 
 The jobs run in `ghcr.io/tsukini22/ci` (with `nasm` since `ci:v2.5.0`), `unit-tests`, `package` and `git`.

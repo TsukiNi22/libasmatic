@@ -1,0 +1,15 @@
+[
+    ["en", "stack canary", "tls"],
+    ["en", "thread_local", "tls"],
+    ["fr", "canari", "tls"],
+    ["en", "strlen", "string"],
+    ["en", "arraylen", "array"],
+    ["en", "atexit", "start"],
+    ["en", "panic", "exception"],
+    ["en", "stack_smashed", "start"],
+    ["en", "_environ", "start"],
+    ["en", "GOLDEN_RATIO64", "includes"],
+    ["en", "SYS_WRITE", "includes"],
+    ["fr", "installer", "installation"],
+    ["en", "cmake", "usage"]
+]

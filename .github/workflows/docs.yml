@@ -39,6 +39,7 @@ jobs:
           set -euo pipefail
           rm -rf gh-pages/docs
           cp -r main/docs gh-pages/docs
+          rm -rf gh-pages/docs/site # sources of the site (docs/site/build.sh): the built pages only
           touch gh-pages/.nojekyll
           echo "✓ docs/ copied ($(find gh-pages/docs -type f | wc -l) files)"
 

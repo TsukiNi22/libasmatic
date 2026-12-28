@@ -1,0 +1,46 @@
+# libasmatic documentation site (better-html-doc) - build: docs/site/build.sh (pages written in docs/)
+
+[site]
+name = "libasmatic"
+langs = ["en", "fr"]
+repo = "https://github.com/TsukiNi22/libasmatic"
+edit_url = ""
+pages_url = "https://tsukini22.github.io/libasmatic/docs/"
+storage_key = "libasmatic-docs"
+logo = "assets/logo.svg"
+
+[home]
+title = { en = "libasmatic documentation", fr = "Documentation de libasmatic" }
+tagline = { en = "A NASM x86-64 static library with its own _start: no libc, no external library, not even a system .so.", fr = "Une bibliothèque statique NASM x86-64 avec son propre _start : ni libc, ni bibliothèque externe, pas même un .so du système." }
+changelog = "../../CHANGELOG.md"
+links = [
+    { href = "installation.html", text = { en = "Install", fr = "Installer" } },
+    { href = "first-program.html", text = { en = "First program", fr = "Premier programme" } },
+    { href = "includes.html", text = { en = "Constants", fr = "Constantes" } },
+    { href = "faq.html", text = { en = "FAQ", fr = "FAQ" } },
+    { href = "https://github.com/TsukiNi22/libasmatic/wiki", text = { en = "Wiki", fr = "Wiki" } },
+]
+
+[[sections]]
+id = "guide"
+title = { en = "User guide", fr = "Guide utilisateur" }
+desc = { en = "Install, write a program without libc, link the library, work on it.", fr = "Installer, écrire un programme sans libc, lier la bibliothèque, la développer." }
+icon = '<path d="M12 3v12m0 0l-4-4m4 4l4-4M5 19h14"/>'
+
+[[sections]]
+id = "concepts"
+title = { en = "Concepts", fr = "Concepts" }
+desc = { en = "How it works: calling convention, life of a program, thread_local and stack canary, errors.", fr = "Comment ça marche : convention d'appel, vie d'un programme, thread_local et canari de pile, erreurs." }
+icon = '<circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v5M12 12l-6 5M12 12l6 5"/>'
+
+[[sections]]
+id = "reference"
+title = { en = "Reference", fr = "Référence" }
+desc = { en = "Every function with its registers and C prototype, every constant of the .inc files.", fr = "Chaque fonction avec ses registres et son prototype C, chaque constante des fichiers .inc." }
+icon = '<path d="M8 6l-5 6 5 6M16 6l5 6-5 6"/>'
+
+[[sections]]
+id = "resources"
+title = { en = "Resources", fr = "Ressources" }
+desc = { en = "Changelog, CI / CD, licenses, FAQ, glossary.", fr = "Historique, CI / CD, licences, FAQ, glossaire." }
+icon = '<path d="M5 4h14v16H5zM9 8h6M9 12h6M9 16h4"/>'
