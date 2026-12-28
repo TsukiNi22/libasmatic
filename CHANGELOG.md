@@ -18,7 +18,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [pre-release] (empty)
+## [pre-release]
+### Changed
+- `EHDR_*` and `PHDR_*` moved from `system/tls.inc` to `system/elf.inc` (still given by `tls.inc`, which includes it)
+
+### Fixed
+- `_start`: the preinit array was run twice in a program started by `ld.so` (`-pie`, also with `ld.so ./prog`)
+- `_start`: the addresses stored in the data (init / fini arrays, tables of pointers, `.tdata`) were never corrected in a static PIE, constructors crashed
+
+### Added
+- `system/elf.inc`: `EHDR_OFFSET_TYPE`, `EHDR_OFFSET_PHOFF`, `EHDR_OFFSET_PHNUM`, `EHDR_ET_DYN`, `PHDR_PT_INTERP`, `DYN_*` (dynamic section), `RELA_*` (relocations)
+- Tests: preinit / init / fini arrays and stored addresses in static, static PIE and PIE programs, the constants of `system/elf.inc`
 
 ## [v0.10.0-pre] - 2026-12-28
 ### Changed
