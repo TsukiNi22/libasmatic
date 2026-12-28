@@ -18,7 +18,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [pre-release] (empty)
+## [pre-release]
+### Changed
+- **[MAJOR]** `ARGS_ARGC` / `ARGS_ARGV` renamed `ARGS_ARGC_OFFSET` / `ARGS_ARGV_OFFSET` (`system/args.inc`)
+- `fatal`: the last line on stderr ends with a random text between parentheses (16 of them)
+
+### Added
+- `_start` sets `fs` before the preinit array: `thread_local` variables and stack canary (`-fstack-protector*`, `_canary_init` / `_canary_fini`) usable without libc, `FATAL_TLS` (exit code 5) over 4032 bytes or an alignment of 64
+- Stack canary: random at each start (`AT_RANDOM`, the cpu counter when it is missing), lowest byte at 0
+- `system/tls.inc`: `EHDR_OFFSET_ENTRY`, `PHDR_*` (program headers), `TLS_ALIGN`, `TLS_SIZE`, `TCB_*`
+- `utils/constant.inc`: `GOLDEN_RATIO64`
+- Tests: `thread_local`, canary and TLS limits in static, static PIE and PIE programs, the new constants, the random end of `fatal`
 
 ## [v0.9.0-pre] - 2026-12-27
 ### Changed
