@@ -165,8 +165,8 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
 
     ; store argc, argv, envp
     add rsp, STACK_SLOT_SIZE * 4               ; set the stack ptr at the origin to get the different arguments from the stack
-    mov r12, [rsp + ARGS_ARGC]                 ; argc
-    lea r13, [rsp + ARGS_ARGV]                 ; argv
+    mov r12, [rsp + ARGS_ARGC_OFFSET]          ; argc
+    lea r13, [rsp + ARGS_ARGV_OFFSET]          ; argv
     lea r14, [r13 + r12 * PTR_SIZE + PTR_SIZE] ; envp
     sub rsp, STACK_SLOT_SIZE * 4               ; set back the stack ptr
 

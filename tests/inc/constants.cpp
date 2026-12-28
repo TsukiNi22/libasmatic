@@ -38,7 +38,7 @@ File Description:
 extern "C" {
     extern const uint64_t
         INC(OK), INC(KO),
-        INC(ARGS_ARGC), INC(ARGS_ARGV), INC(ARGS_COUNT), INC(MAX_ARG_STRLEN), INC(MAX_ARG_STRINGS),
+        INC(ARGS_ARGC_OFFSET), INC(ARGS_ARGV_OFFSET), INC(ARGS_COUNT), INC(MAX_ARG_STRLEN), INC(MAX_ARG_STRINGS),
         INC(AUXV_TYPE), INC(AUXV_VALUE), INC(AUXV_SIZE),
         INC(AUXV_AT_NULL), INC(AUXV_AT_IGNORE), INC(AUXV_AT_EXECFD), INC(AUXV_AT_PHDR), INC(AUXV_AT_PHENT), INC(AUXV_AT_PHNUM),
         INC(AUXV_AT_BASE), INC(AUXV_AT_FLAGS), INC(AUXV_AT_ENTRY), INC(AUXV_AT_NOTELF), INC(AUXV_AT_EXECFN),
@@ -85,8 +85,8 @@ TEST(ExceptionDefineInc, SameReturnCodesAsTheCHeader) {
 /* ------------------------------- system/args.inc ------------------------------- */
 
 TEST(SystemArgsInc, StackAtTheStart) {
-    EXPECT_EQ(INC(ARGS_ARGC), 0u);
-    EXPECT_EQ(INC(ARGS_ARGV), sizeof(long)); // after argc
+    EXPECT_EQ(INC(ARGS_ARGC_OFFSET), 0u);
+    EXPECT_EQ(INC(ARGS_ARGV_OFFSET), sizeof(long)); // after argc
     EXPECT_EQ(INC(ARGS_COUNT), 4u);          // argc, argv, envp, auxv
 }
 

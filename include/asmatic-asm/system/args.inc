@@ -22,9 +22,9 @@
     %define ASMATIC_SYSTEM_ARGS_INC
 
 ; stack at the start of the program: argc | argv, NULL | envp, NULL | auxv, AUXV_AT_NULL
-ARGS_ARGC  equ 0 ; offset of argc
-ARGS_ARGV  equ 8 ; offset of argv
-ARGS_COUNT equ 4 ; argc, argv, envp, auxv
+ARGS_ARGC_OFFSET equ 0 ; offset of argc
+ARGS_ARGV_OFFSET equ 8 ; offset of argv
+ARGS_COUNT       equ 4 ; argc, argv, envp, auxv
 
 ; limits (execve)
 MAX_ARG_STRLEN  equ 131072     ; max size of one argument, the ending 0 included
