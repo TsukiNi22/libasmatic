@@ -159,6 +159,9 @@ section .text
     ; used to compute the shift due to PIE
     extern __ehdr_start ; start of the ELF header
 
+    ; dynamic section (weak: doesn't exist in a non PIE)
+    extern _DYNAMIC:weak
+
 _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out: none (exit)
     xor ebp, ebp ; ABI (Linux, x86-64)
 
@@ -202,6 +205,10 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
 
     ; get the ld.so address or not for future PIE computing
     call base_setup
+
+    ; corect the differnet address due to PIE (also use _base)
+    ; this apply to everything in the program but needed _base and the end of this function need the correction (otherwhise that will have been put before the tls_setup call)
+    call pie_reloc
 
     ; setup fs (thread pointer) and other values, before the first function of the arrays (preinit)
     ; without it any varibale using fs will result in a crash
@@ -379,6 +386,73 @@ base_setup: ; nothing
     ; store the ld.so address (0 = static)
     mov rcx, [rax + AUXV_VALUE]
     mov [_base], rcx
+
+.exit:
+    ret
+
+; apply a correction on the different address for all of the thing in the program that need it in pie before using them with a wrong emplacement
+pie_reloc: ; nothing
+
+    ; check if ld.so already corrected the addresses (a second time would crash)
+    cmp qword [_base], 0
+    jne .exit
+
+    ; check if there is a dynamic section (otherwise it's not a PIE, the addresses are already the real ones)
+    lea rax, [_DYNAMIC] ; _DYNAMIC is 0 if the section exist since it's defined in as weak
+    test rax, rax
+    jz .exit
+
+    ; get the load address (the ELF header is at the start of the program)
+    lea r11, [__ehdr_start]
+
+    ; init the storage registers at 0 (no table = nothing to correct)
+    xor edi, edi ; address of the relocation table (in the file)
+    xor ecx, ecx ; size of the relocation table
+
+    ; find the relocation table
+    .dynamic: ; loop while not at the end
+        mov rdx, [rax + DYN_OFFSET_TAG]
+
+        ; check for the end
+        cmp rdx, DYN_DT_NULL
+        je .break
+
+        ; check if it's one of the wanted value
+        cmp rdx, DYN_DT_RELA
+        cmove rdi, [rax + DYN_OFFSET_VALUE]
+        cmp rdx, DYN_DT_RELASZ
+        cmove rcx, [rax + DYN_OFFSET_VALUE]
+
+        ; advance to the next pair
+        add rax, DYN_SIZE
+        jmp .dynamic ; loop
+
+.break: ; break point of the dynamic loop
+
+    ; get the real start and end of the table
+    add rdi, r11 ; start
+    add rcx, rdi ; end
+
+    ; correct each address
+    .rela: ; loop while not at the end
+
+        ; check for the end
+        cmp rdi, rcx
+        jae .exit
+
+        ; skip the other types (they need the symbols, not used in a static PIE)
+        cmp dword [rdi + RELA_OFFSET_TYPE], RELA_RELATIVE
+        jne .next
+
+        ; replace the address in the file by the real one
+        mov rdx, [rdi + RELA_OFFSET_WHERE]
+        mov rax, [rdi + RELA_OFFSET_ADDEND]
+        add rax, r11
+        mov [r11 + rdx], rax
+
+    .next: ; advance to the next relocation
+        add rdi, RELA_SIZE
+        jmp .rela ; loop
 
 .exit:
     ret
