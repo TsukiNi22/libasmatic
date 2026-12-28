@@ -18,7 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [pre-release]
+## [pre-release] (empty)
+
+## [v0.11.0-pre] - 2026-12-29
 ### Changed
 - `EHDR_*` and `PHDR_*` moved from `system/tls.inc` to `system/elf.inc` (still given by `tls.inc`, which includes it)
 
@@ -171,7 +173,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GoogleTest unit tests (Debug and AddressSanitizer), RPM / DEB / Arch packages (`-op`, `-db`, `-as`, `-dev`)
 - Workflows: lint, unit tests, build, signed packages on `gh-pages`, GitHub release, docs
 
-[pre-release]: https://github.com/TsukiNi22/libasmatic/compare/v0.10.0-pre...HEAD
+[pre-release]: https://github.com/TsukiNi22/libasmatic/compare/v0.11.0-pre...HEAD
+[v0.11.0-pre]: https://github.com/TsukiNi22/libasmatic/compare/v0.10.0-pre...v0.11.0-pre
 [v0.10.0-pre]: https://github.com/TsukiNi22/libasmatic/compare/v0.9.0-pre...v0.10.0-pre
 [v0.9.0-pre]: https://github.com/TsukiNi22/libasmatic/compare/v0.8.0-pre...v0.9.0-pre
 [v0.8.0-pre]: https://github.com/TsukiNi22/libasmatic/compare/v0.7.0-pre...v0.8.0-pre

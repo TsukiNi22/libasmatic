@@ -7,7 +7,7 @@ keywords = "cmake find_package target_link_libraries inclure en-tête asmatic.h 
 ## CMake {#cmake}
 
 ```cmake "CMakeLists.txt"
-find_package(asmatic 0.10.0 CONFIG REQUIRED)
+find_package(asmatic 0.11.0 CONFIG REQUIRED)
 target_link_libraries(my_target PRIVATE asmatic::asmatic)
 target_link_options(my_target PRIVATE -static -nostdlib -nostartfiles)
 ```
