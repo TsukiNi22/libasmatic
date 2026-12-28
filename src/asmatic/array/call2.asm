@@ -8,7 +8,7 @@
 ; ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 ;
 ;Edition:
-;**  18/12/2026 by Tsukini
+;**  27/12/2026 by Tsukini
 ;
 ;File Name:
 ;**  call2.asm
@@ -130,7 +130,6 @@ call_range2_: ; rdi = array_start, rsi = array_end, rdx = number of arguments to
 
 .error:
     mov rax, KO
-    ; xstyle: ignore-next ASM-FRAME (.error is only reached by _check, before push rbp)
     ret
 
 ; get the next arg in the stack order and put it in the given reg/mem/ect... (exit on args limit)

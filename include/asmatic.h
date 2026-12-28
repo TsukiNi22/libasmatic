@@ -18,7 +18,7 @@ File Description:
 ##  Same as including the libasmatic using <asmatic/asmatic.h> (no difference)
 \**************************************************************/
 
-// xstyle: ignore-file CPP-GUARD-MISSING (no guard on purpose: redirection to asmatic/asmatic.h)
+// xstyle: ignore-file C-GUARD-MISSING (no guard on purpose: redirection to asmatic/asmatic.h)
 
 //----------------------------------------------------------------//
 /* INCLUDE */

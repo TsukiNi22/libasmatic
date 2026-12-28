@@ -19,7 +19,7 @@ File Description:
 ##  nothing defined: everything is included
 \**************************************************************/
 
-// xstyle: ignore-file CPP-GUARD-MISSING (no guard on purpose: each include adds the sections defined before it)
+// xstyle: ignore-file C-GUARD-MISSING (no guard on purpose: each include adds the sections defined before it)
 
 //----------------------------------------------------------------//
 /* INCLUDE */

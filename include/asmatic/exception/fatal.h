@@ -18,8 +18,6 @@ File Description:
 ##  and a FATAL_* exit code, without the exception handler (src/asmatic/exception/fatal.asm)
 \**************************************************************/
 
-// xstyle: ignore-file CPP-TYPEDEF,CPP-CLASS-NAME (C header: typedef and snake_case types, readable from C and C++)
-
 #ifndef ASMATIC_EXCEPTION_FATAL_H
     #define ASMATIC_EXCEPTION_FATAL_H
 
