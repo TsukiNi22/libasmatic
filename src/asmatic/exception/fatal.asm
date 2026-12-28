@@ -8,7 +8,7 @@
 ; ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 ;
 ;Edition:
-;**  27/12/2026 by Tsukini
+;**  28/12/2026 by Tsukini
 ;
 ;File Name:
 ;**  fatal.asm
@@ -32,8 +32,49 @@ section .rodata align=NATIVE_SIZE
     ; fatal's encapsulation message
     _fatal_prefix: db "[FATAL] "
     _fatal_prefix_size equ $ - _fatal_prefix
-    _fatal_suffix: db "Program terminated without proper cleanup", ASCII_LF
+    _fatal_suffix: db "Program terminated without proper cleanup ("
     _fatal_suffix_size equ $ - _fatal_suffix
+    _fatal_suffix_ending: db ")", ASCII_LF
+    _fatal_suffix_ending_size equ $ - _fatal_suffix_ending
+
+    ; fatal's endings suffix (NULL terminated)
+    _fatal_suffix_ending_break:   db "maybe it's time to take a break ._.",             ASCII_NULL
+    _fatal_suffix_ending_coffee:  db "time for a coffee break? ._.",                    ASCII_NULL
+    _fatal_suffix_ending_sleep:   db "go get some sleep, it can wait ._.",              ASCII_NULL
+    _fatal_suffix_ending_what:    db "what did you even do? O_o",                       ASCII_NULL
+    _fatal_suffix_ending_careful: db "be more careful next time ._.",                   ASCII_NULL
+    _fatal_suffix_ending_sorry:   db "sorry about that ._.",                            ASCII_NULL
+    _fatal_suffix_ending_worked:  db "it worked on my machine ._.",                     ASCII_NULL
+    _fatal_suffix_ending_fine:    db "this is fine ^_^",                                ASCII_NULL
+    _fatal_suffix_ending_blame:   db "don't look at me, I just print the message ._.",  ASCII_NULL
+    _fatal_suffix_ending_feature: db "it's not a bug, it's a feature >_<",              ASCII_NULL
+    _fatal_suffix_ending_goodbye: db "so long, and thanks for all the bytes ;_;",       ASCII_NULL
+    _fatal_suffix_ending_tried:   db "at least you tried ._.",                          ASCII_NULL
+    _fatal_suffix_ending_again:   db "have you tried turning it off and on again? ^_^", ASCII_NULL
+    _fatal_suffix_ending_gdb:     db "gdb is waiting for you ^_^",                      ASCII_NULL
+    _fatal_suffix_ending_late:    db "it was already too late ._.",                     ASCII_NULL
+    _fatal_suffix_ending_dark:    db "something dark happened here O_o",                ASCII_NULL
+
+    ; setup fatal's endings suffix table
+    align WORD_SIZE
+    _fatal_suffix_endings:
+        dw _fatal_suffix_ending_break   - _fatal_suffix_endings
+        dw _fatal_suffix_ending_coffee  - _fatal_suffix_endings
+        dw _fatal_suffix_ending_sleep   - _fatal_suffix_endings
+        dw _fatal_suffix_ending_what    - _fatal_suffix_endings
+        dw _fatal_suffix_ending_careful - _fatal_suffix_endings
+        dw _fatal_suffix_ending_sorry   - _fatal_suffix_endings
+        dw _fatal_suffix_ending_worked  - _fatal_suffix_endings
+        dw _fatal_suffix_ending_fine    - _fatal_suffix_endings
+        dw _fatal_suffix_ending_blame   - _fatal_suffix_endings
+        dw _fatal_suffix_ending_feature - _fatal_suffix_endings
+        dw _fatal_suffix_ending_goodbye - _fatal_suffix_endings
+        dw _fatal_suffix_ending_tried   - _fatal_suffix_endings
+        dw _fatal_suffix_ending_again   - _fatal_suffix_endings
+        dw _fatal_suffix_ending_gdb     - _fatal_suffix_endings
+        dw _fatal_suffix_ending_late    - _fatal_suffix_endings
+        dw _fatal_suffix_ending_dark    - _fatal_suffix_endings
+    _fatal_suffix_endings_count equ ($ - _fatal_suffix_endings) / WORD_SIZE ; power of 2: and reg, count - 1 gives a valid index
 
     ; fatal's error default message (NULL terminated)
     _fatal_raw:         db "no information given",                        ASCII_LF, ASCII_NULL
@@ -148,6 +189,37 @@ fatal: ; rdi = message_ptr (must be NULL terminated) -> rdi == NULL then the def
     mov edi, STDERR_FILENO ; fd
     lea rsi, [_fatal_suffix] ; buf
     mov rdx, _fatal_suffix_size ; size
+    syscall ; ignore if the syscall failed, already in a falling scenario
+
+    ; select 'random' ending content
+    rdtsc ; eax = low bits of the cpu counter
+    shr eax, 8 ; skip the lowest bits (counter some cpu that advance on defined 'higher' step)
+    and eax, _fatal_suffix_endings_count - 1 ; get the index by limiting/cutting to the table size
+    lea r11, [_fatal_suffix_endings]
+    movsx r12, word [r11 + rax * WORD_SIZE]
+    add r12, r11
+
+    ; get the size (can't use the 'call' instruction due to the situation)
+    or r10, -1 ; index
+    .loop2:
+        inc r10 ; inc index
+
+        ; check for the null termination
+        cmp byte [r12 + r10], ASCII_NULL
+        jne .loop2
+
+    ; display suffix ending 'random' content message
+    mov eax, SYS_WRITE
+    mov edi, STDERR_FILENO ; fd
+    mov rsi, r12 ; buf
+    mov rdx, r10 ; size
+    syscall ; ignore if the syscall failed, already in a falling scenario
+
+    ; display suffix ending message
+    mov eax, SYS_WRITE
+    mov edi, STDERR_FILENO ; fd
+    lea rsi, [_fatal_suffix_ending] ; buf
+    mov rdx, _fatal_suffix_ending_size ; size
     syscall ; ignore if the syscall failed, already in a falling scenario
 
     ; setup the exit code before terminate

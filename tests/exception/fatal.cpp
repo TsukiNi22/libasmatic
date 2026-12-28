@@ -8,7 +8,7 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-##  @date 26/12/2026 by @author Tsukini
+##  @date 28/12/2026 by @author Tsukini
 
 File Name:
 ##  @file fatal.cpp
@@ -26,10 +26,10 @@ File Description:
 #include <string>
 
 /* Helpers */
-// regex of the whole stderr of fatal: [FATAL] <message>, then the end line
+// regex of the whole stderr of fatal: [FATAL] <message>, then the end line (random text between the parentheses)
 static std::string output(const std::string& message)
 {
-    return "^\\[FATAL\\] " + message + "\nProgram terminated without proper cleanup\n$";
+    return "^\\[FATAL\\] " + message + "\nProgram terminated without proper cleanup \\([^\n]+\\)\n$";
 }
 
 /* ------------------------------- fatal ------------------------------- */
