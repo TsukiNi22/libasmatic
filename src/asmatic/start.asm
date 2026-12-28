@@ -69,7 +69,7 @@ enum STEPS, STEP_FINI
 
     ; interrupt the whole program execution
     lea rdi, [%2]
-    jmp panic ; never returns (jmp and not a call due to the potential stack missalign and don't need the ret ptr since it never return)
+    jmp panic ; never returns (jmp and not a call due to the potential stack missalign and don't need the ret address since it never return)
 
 .skip_%1: ; allow the skip of the panic throw
 
@@ -87,6 +87,9 @@ section .bss align=TLS_ALIGN
     ; memory space indexed by fs (hardcoded for now)
     tls_block: resb TLS_SIZE ; maybe replaced by a dynmique alloc in the future (when the mem* section will be done)
     alignb TLS_ALIGN
+
+    ; address of ld.so (0 = static)
+    _base: resq 1
 
     ; program arguments
     global _argc:data PTR_SIZE
@@ -154,7 +157,7 @@ section .text
     extern __fini_array_end
 
     ; used to compute the shift due to PIE
-    extern __ehdr_start
+    extern __ehdr_start ; start of the ELF header
 
 _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out: none (exit)
     xor ebp, ebp ; ABI (Linux, x86-64)
@@ -197,9 +200,16 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
     pop r13
     pop r12
 
+    ; get the ld.so address or not for future PIE computing
+    call base_setup
+
     ; setup fs (thread pointer) and other values, before the first function of the arrays (preinit)
     ; without it any varibale using fs will result in a crash
     call tls_setup
+
+    ; ld.so already ran the preinit array
+    cmp qword [_base], 0
+    jne .exit0
 
     push rbp
     mov rbp, rsp
@@ -310,7 +320,7 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
     ; xstyle: ignore-next ASM-UNREACHABLE (safety on purpose: only run if the exit syscall returns)
     xor edi, edi ; default message
     mov esi, FATAL_UNREACHABLE
-    jmp fatal ; never returns (jmp and not a call due to the potential stack missalign and don't need the ret ptr since it never return)
+    jmp fatal ; never returns (jmp and not a call due to the potential stack missalign and don't need the ret address since it never return)
 
 atexit: ; rdi = function ptr -> void (*)(void)
 
@@ -340,6 +350,39 @@ atexit: ; rdi = function ptr -> void (*)(void)
     mov rax, KO
     ret
 
+; get the ld.so address or not (0 = no ld.so linked)
+base_setup: ; nothing
+
+    ; init the storage registers at 0 (default value in case of failure or missing values)
+    xor rcx, rcx ; temporary storage of the base
+    mov rax, [_auxv] ; allow access to the value of the stored ptr and not the address itself in future compute
+
+    ; extract the value needed (at 0 by default if not found)
+    .auxv: ; loop while not at the end
+        ; extract the type from the pair (don't need value at all time)
+        mov rdx, [rax + AUXV_TYPE] ; type (AT)
+
+        ; check for the end
+        cmp rdx, AUXV_AT_NULL ; detect end of the auxv
+        je .exit
+
+        ; check if it's one of the wanted value (if it's one of the wanted one then extract it)
+        cmp rdx, AUXV_AT_BASE
+        je .break ; found
+
+        ; advance to the next pair
+        add rax, AUXV_SIZE
+        jmp .auxv ; loop
+
+.break: ; break point of the auxv loop if found
+
+    ; store the ld.so address (0 = static)
+    mov rcx, [rax + AUXV_VALUE]
+    mov [_base], rcx
+
+.exit:
+    ret
+
 ; setup the tls 'system'
 tls_setup: ; nothing
 
@@ -347,7 +390,7 @@ tls_setup: ; nothing
     xor r8d, r8d   ; ptr of the PHDR data table
     xor r9d, r9d   ; number of element in the PHDR data table
     xor r10d, r10d ; ptr of 16 random bytes from the kernel
-    mov rax, [_auxv] ; allow access to the value of the stored ptr and not the ptr itself in future compute
+    mov rax, [_auxv] ; allow access to the value of the stored ptr and not the address itself in future compute
 
     ; extract the value needed (at 0 by default if not found)
     .auxv: ; loop while not at the end
@@ -371,7 +414,7 @@ tls_setup: ; nothing
         add rax, AUXV_SIZE
         jmp .auxv ; loop
 
-.break: ; break point of the aux loop
+.break: ; break point of the auxv loop
 
     ; store the future fs (first emplacement)
     lea r11, [tls_block + TLS_SIZE - TCB_SIZE]
@@ -384,7 +427,7 @@ tls_setup: ; nothing
         jz .tcb ; no PHDR_PT_TLS, the program has no tls variable (thread_local), only the tcb is needed (thread_data)
 
         ; if it's the PT_TLS then we can init it (jmp to the tls setup and not directly to the tcb)
-        cmp dword [r8], PHDR_PT_TLS ; p_type (first field)
+        cmp dword [r8], PHDR_PT_TLS ; tag
         je .tls
 
         ; advance to the next 'case' to check
@@ -427,14 +470,14 @@ tls_setup: ; nothing
     mov rdi, r11 ; get the fs
     sub rdi, rdx ; setup the destination (fs - size of tdata+tbss)
     lea rsi, [_start] ; real address (differnet in PIE, otherwhise 0)
-    sub rsi, [__ehdr_start + EHDR_OFFSET_ENTRY] ; remove the differncee due to the elf header to get the real origin
+    sub rsi, [__ehdr_start + EHDR_OFFSET_ENTRY] ; remove the differncee due to the ELF header to get the real origin
     add rsi, [r8 + PHDR_OFFSET_VADDR]  ; origin of the data to copy
     mov rcx, [r8 + PHDR_OFFSET_FILESZ] ; number of byte to read (only the size of tdata, the tbss data are kept at 0)
     rep movsb
 
 .tcb: ; tcb data setup (thread_data), thread control block
 
-    ; store the fs ptr
+    ; store the fs address
     mov [r11 + TCB_SELF], r11
 
     ; check if the 16 random bytes (AUXV_AT_RANDOM) from the kernel where found (otherwhise fallback on cpu counter)
@@ -473,7 +516,7 @@ tls_setup: ; nothing
 .error: ; error during the tls setup
     xor edi, edi ; default message
     mov esi, FATAL_TLS
-    jmp fatal ; never returns (jmp and not a call due to the potential stack missalign and don't need the ret ptr since it never return)
+    jmp fatal ; never returns (jmp and not a call due to the potential stack missalign and don't need the ret address since it never return)
 
 ; (ABI) security function for the canary
 __stack_chk_fail: ; terminate the program
