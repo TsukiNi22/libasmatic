@@ -23,9 +23,12 @@
 ; ELF header (__ehdr_start = start of it, defined by the linker)
 EHDR_OFFSET_TYPE  equ 16 ; offset of the type of the file (EHDR_ET_*)
 EHDR_OFFSET_ENTRY equ 24 ; offset of the address of _start (in the file, not the real one in a PIE)
+EHDR_OFFSET_PHOFF equ 32 ; offset of the offset of the first program header (from the start of the ELF header)
+EHDR_OFFSET_PHNUM equ 56 ; offset of the number of program headers (2 bytes)
 EHDR_ET_DYN       equ 3  ; type of a PIE (or a .so)
 
 ; program header (AUXV_AT_PHDR = ptr to the first one)
+PHDR_PT_INTERP     equ 3  ; type of the interp header (path of ld.so, only in a program linked with it)
 PHDR_PT_TLS        equ 7  ; type of the tls header (.tdata + .tbss)
 PHDR_SIZE          equ 56 ; size of one program header
 PHDR_OFFSET_VADDR  equ 16 ; offset of the address of .tdata

@@ -8,7 +8,7 @@
 ; ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 ;
 ;Edition:
-;**  28/12/2026 by Tsukini
+;**  29/12/2026 by Tsukini
 ;
 ;File Name:
 ;**  start.asm
@@ -88,9 +88,6 @@ section .bss align=TLS_ALIGN
     tls_block: resb TLS_SIZE ; maybe replaced by a dynmique alloc in the future (when the mem* section will be done)
     alignb TLS_ALIGN
 
-    ; address of ld.so (0 = static)
-    _base: resq 1
-
     ; program arguments
     global _argc:data PTR_SIZE
     global _argv:data PTR_SIZE
@@ -105,12 +102,15 @@ section .bss align=TLS_ALIGN
     __prefini_array_start: resq ATEXIT_MAX
     __prefini_array_end: resq 1
 
+    ; started by ld.so (0 = no, static / static PIE)
+    _base: resb 1 ; true or false
+
     ; exit
     _code: resb 1 ; exit code of main (always 0 before main call, a promise)
 
     ; utils
     _step: resb 1 ; the step of the _start execution (the 'setup' and 'exit' steps aren't useful and ignored by this counter)
-    _origin: resb 1 ; allow origin detection (0 == here, 1 == call) -> only used with _exit
+    _origin: resb 1 ; allow origin detection (false == here, true == call) -> only used with _exit
 
 section .text
     global _start:function ; entry point
@@ -170,7 +170,7 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
     mov [__prefini_array_end], rax
 
     ; init the origin
-    mov byte [_origin], 1 ; init to 1 if it's switched to 0 then the flow wasn't coming from a call
+    mov byte [_origin], true ; init to true if it's switched to false then the flow wasn't coming from a call
 
     ; save r12-15 even if there should be no call before
     push r12
@@ -203,7 +203,7 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
     pop r13
     pop r12
 
-    ; get the ld.so address or not for future PIE computing
+    ; check if there is a ld.so or not for future PIE computing
     call base_setup
 
     ; corect the differnet address due to PIE (also use _base)
@@ -215,7 +215,7 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
     call tls_setup
 
     ; ld.so already ran the preinit array
-    cmp qword [_base], 0
+    cmp byte [_base], false
     jne .exit0
 
     push rbp
@@ -302,7 +302,7 @@ _start: ; in: [rsp] = argc, [rsp + 8] = argv, then NULL, envp, NULL, auxv | out:
     pop rbp
 
     ; allow the detection to know the origin of the next instruction (from here or call)
-    mov byte [_origin], 0
+    mov byte [_origin], false
 
 ._exit: ; dil = code | controlled exit point (callable from external function)
 
@@ -357,35 +357,35 @@ atexit: ; rdi = function ptr -> void (*)(void)
     mov rax, KO
     ret
 
-; get the ld.so address or not (0 = no ld.so linked)
+; check if the program is started by ld.so or not (0 = no ld.so linked)
+; use the PT_INTERP header and not AUXV_AT_BASE since it's at 0 when the program is started with 'ld.so ./prog'
 base_setup: ; nothing
 
-    ; init the storage registers at 0 (default value in case of failure or missing values)
-    xor rcx, rcx ; temporary storage of the base
-    mov rax, [_auxv] ; allow access to the value of the stored ptr and not the address itself in future compute
+    ; get the program headers (from the ELF header, don't need the auxv)
+    lea rax, [__ehdr_start] ; address of the ELF header
+    movzx ecx, word [rax + EHDR_OFFSET_PHNUM] ; number of element in the PHDR data table (only 2 bytes in the ELF header)
+    add rax, [rax + EHDR_OFFSET_PHOFF] ; ptr of the PHDR data table (the value stored is an offset from the ELF header)
 
-    ; extract the value needed (at 0 by default if not found)
-    .auxv: ; loop while not at the end
-        ; extract the type from the pair (don't need value at all time)
-        mov rdx, [rax + AUXV_TYPE] ; type (AT)
+    ; search the PT_INTERP (path of the ld.so, only there if the program is linked with one)
+    .phdr: ; loop while not at the end
 
         ; check for the end
-        cmp rdx, AUXV_AT_NULL ; detect end of the auxv
-        je .exit
+        test ecx, ecx
+        jz .exit ; no PHDR_PT_INTERP, the program has no ld.so (static or static PIE), _base stay at 0 (.bss)
 
-        ; check if it's one of the wanted value (if it's one of the wanted one then extract it)
-        cmp rdx, AUXV_AT_BASE
+        ; check if it's the wanted header
+        cmp dword [rax], PHDR_PT_INTERP ; tag
         je .break ; found
 
-        ; advance to the next pair
-        add rax, AUXV_SIZE
-        jmp .auxv ; loop
+        ; advance to the next 'case' to check
+        add rax, PHDR_SIZE
+        dec ecx
+        jmp .phdr ; loop
 
-.break: ; break point of the auxv loop if found
+.break: ; break point of the phdr loop if found
 
-    ; store the ld.so address (0 = static)
-    mov rcx, [rax + AUXV_VALUE]
-    mov [_base], rcx
+    ; store that there is a ld.so (only need to know if it's there, not the address)
+    mov byte [_base], true
 
 .exit:
     ret
@@ -394,11 +394,11 @@ base_setup: ; nothing
 pie_reloc: ; nothing
 
     ; check if ld.so already corrected the addresses (a second time would crash)
-    cmp qword [_base], 0
+    cmp byte [_base], false
     jne .exit
 
     ; check if there is a dynamic section (otherwise it's not a PIE, the addresses are already the real ones)
-    lea rax, [_DYNAMIC] ; _DYNAMIC is 0 if the section exist since it's defined in as weak
+    lea rax, [_DYNAMIC] ; _DYNAMIC is 0 if the section doesn't exist since it's defined as weak
     test rax, rax
     jz .exit
 
