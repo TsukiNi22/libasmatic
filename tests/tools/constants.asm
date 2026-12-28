@@ -8,7 +8,7 @@
 ; ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 ;
 ;Edition:
-;**  27/12/2026 by Tsukini
+;**  28/12/2026 by Tsukini
 ;
 ;File Name:
 ;**  constants.asm
@@ -31,6 +31,7 @@
 %include "system/limits.inc"
 %include "system/tls.inc"
 %include "utils/ascii.inc"
+%include "utils/constant.inc"
 %include "utils/define.inc"
 %include "utils/enum.inc"
 %include "utils/limits.inc"
@@ -40,6 +41,7 @@
 %include "system/canary.inc"
 %include "system/tls.inc"
 %include "utils/ascii.inc"
+%include "utils/constant.inc"
 %include "utils/define.inc"
 %include "utils/limits.inc"
 
@@ -96,6 +98,14 @@ section .rodata
 
     ; system/tls.inc
     export ARCH_SET_GS, ARCH_SET_FS, ARCH_GET_FS, ARCH_GET_GS
+    export EHDR_OFFSET_ENTRY
+    export PHDR_PT_TLS, PHDR_SIZE, PHDR_OFFSET_VADDR, PHDR_OFFSET_FILESZ, PHDR_OFFSET_MEMSZ, PHDR_OFFSET_ALIGN
+    global tests_inc_TLS_ALIGN:data QWORD_SIZE
+    tests_inc_TLS_ALIGN: dq TLS_ALIGN ; a %define: export would name it tests_inc_64
+    export TLS_SIZE, TCB_SIZE, TCB_SELF, TCB_CANARY
+
+    ; utils/constant.inc
+    export GOLDEN_RATIO64
 
     ; utils/define.inc
     export BYTE_SIZE, WORD_SIZE, DWORD_SIZE, QWORD_SIZE, PTR_SIZE, REG_SIZE

@@ -70,6 +70,30 @@ target_compile_options(start_program PRIVATE
 )
 target_link_options(start_program PRIVATE -nostdlib -nostartfiles -static)
 
+# Programs started by the _start of libasmatic that use the tls (thread_local, stack canary), run by start/start.cpp
+#   add_tls_program(<name> <link mode> [definitions of start/tls.cpp...])
+function(add_tls_program NAME MODE)
+    add_executable(${NAME} start/tls.cpp)
+    set_target_properties(${NAME} PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}) # only used by the tests
+    target_compile_definitions(${NAME} PRIVATE ${ARGN})
+    target_compile_options(${NAME} PRIVATE
+        -ffreestanding -fno-exceptions -fno-rtti -fstack-protector-all -fno-builtin
+        $<IF:$<STREQUAL:${MODE},-static>,-fno-pie,-fPIE> -O0 -Wno-main
+    )
+    target_link_options(${NAME} PRIVATE -nostdlib -nostartfiles ${MODE})
+    target_link_libraries(${NAME} PRIVATE asmatic)
+    add_dependencies(${TARGET} ${NAME})
+endfunction()
+add_tls_program(tls_static -static)
+add_tls_program(tls_static_pie -static-pie)
+add_tls_program(tls_pie -pie)
+add_tls_program(tls_none -static TLS_NONE)                    # no thread_local: no PT_TLS header
+add_tls_program(tls_no_random -static TLS_NONE TLS_NO_RANDOM) # AT_RANDOM hidden: canary from the cpu counter
+add_tls_program(tls_full -static TLS_BYTES=4032)              # TLS_SIZE - TCB_SIZE
+add_tls_program(tls_too_big -static TLS_BYTES=4033)
+add_tls_program(tls_too_aligned -static TLS_BYTES=4 TLS_ALIGNMENT=128) # over TLS_ALIGN
+target_link_options(tls_no_random PRIVATE -Wl,-e,tls_entry)
+
 # Program started by the _start of the libc (crt1.o), linked with the library without _start (asmatic_pruned)
 add_executable(pruned_program pruned/program.cpp)
 set_target_properties(pruned_program PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}) # only used by the tests
@@ -84,7 +108,7 @@ target_link_libraries(${TARGET} PRIVATE $<IF:$<CONFIG:Asan>,asmatic_pruned,asmat
 target_link_libraries(start_program PRIVATE asmatic)
 target_link_libraries(pruned_program PRIVATE asmatic_pruned)
 target_include_directories(${TARGET} PRIVATE ${CMAKE_SOURCE_DIR}/include/asmatic-asm) # tools/constants.asm: %include "utils/limits.inc"
-target_compile_definitions(${TARGET} PRIVATE TESTS_START_PROGRAM="$<TARGET_FILE:start_program>")
+target_compile_definitions(${TARGET} PRIVATE TESTS_START_PROGRAM="$<TARGET_FILE:start_program>" TESTS_TLS_PROGRAM="${CMAKE_CURRENT_BINARY_DIR}/tls_")
 add_dependencies(${TARGET} start_program)
 
 # =========================

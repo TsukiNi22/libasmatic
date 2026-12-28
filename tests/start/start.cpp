@@ -8,7 +8,7 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-##  @date 26/12/2026 by @author Tsukini
+##  @date 28/12/2026 by @author Tsukini
 
 File Name:
 ##  @file start.cpp
@@ -18,7 +18,8 @@ File Description:
 ##  (linked without libc) and checks the order of the arrays, the arguments,
 ##  the globals, the stack alignment, the exit code and the exit points
 ##  (exit0, exit1, exit, exit2, exit3, _exit) called from each step, atexit,
-##  the panic when a step is started twice, the end on a changed canary
+##  the panic when a step is started twice, the end on a changed canary,
+##  the tls (tests/start/tls.cpp: thread_local, canary, limits, PIE)
 \**************************************************************/
 
 #include <gtest/gtest.h>
@@ -30,9 +31,13 @@ File Description:
 #include <cerrno>
 #include <string>
 #include <vector>
+#include <set>
 
 #ifndef TESTS_START_PROGRAM
     #error "TESTS_START_PROGRAM (path of the program started by the _start of libasmatic) is not defined"
+#endif
+#ifndef TESTS_TLS_PROGRAM
+    #error "TESTS_TLS_PROGRAM (start of the path of the programs built from tests/start/tls.cpp) is not defined"
 #endif
 
 /* Helpers */
@@ -60,7 +65,7 @@ static std::string readAll(int fd)
 }
 
 // runs the program with exactly these arguments and environment (timeout: 10 s)
-static ProgramResult runProgram(std::vector<std::string> args, std::vector<std::string> env)
+static ProgramResult runProgram(std::vector<std::string> args, std::vector<std::string> env, const std::string& path = TESTS_START_PROGRAM)
 {
     ProgramResult result;
     int fds[2];
@@ -86,7 +91,7 @@ static ProgramResult runProgram(std::vector<std::string> args, std::vector<std::
         close(fds[1]);
         close(errFds[0]);
         close(errFds[1]);
-        (void) execve(TESTS_START_PROGRAM, argv.data(), envp.data()); // returns only on error
+        (void) execve(path.c_str(), argv.data(), envp.data()); // returns only on error
         syscall(SYS_exit_group, 127); // not _exit: the one of libasmatic would pull its _start into the tests
     }
     close(fds[1]);
@@ -271,5 +276,69 @@ TEST(Start, StackSmashedEndsTheProgramAtOnce) {
         EXPECT_EQ(result.out, "") << action; // no fini function: the trace is never written
         EXPECT_NE(result.err.find("stack smashing detected"), std::string::npos) << result.err;
         EXPECT_EQ(result.status, FATAL_STACK_SMASH) << action;
+    }
+}
+
+TEST(Start, RandomEndOfTheFatalMessage) {
+    std::set<std::string> messages;
+
+    for (int i = 0; i < 20; ++i)
+        messages.insert(runProgram({"prog"}, {"ASMATIC_EXIT=main-smashed"}).err);
+    EXPECT_GT(messages.size(), 1u) << *messages.begin(); // 16 texts: 20 times the same one is not luck
+}
+
+/* ------------------------------- tls ------------------------------- */
+
+// runs one of the programs built from tests/start/tls.cpp
+static ProgramResult runTls(const std::string& name, const std::vector<std::string>& argv = {"prog"})
+{
+    return runProgram(argv, {}, TESTS_TLS_PROGRAM + name);
+}
+
+class StartTls: public ::testing::TestWithParam<const char *> {};
+
+TEST_P(StartTls, VariablesAndTcb) {
+    const ProgramResult result = runTls(GetParam());
+
+    EXPECT_EQ(result.out.find('!'), std::string::npos) << result.out; // one "!<check>" per failed check
+    EXPECT_EQ(result.err, "");
+    EXPECT_EQ(result.status, 42);
+}
+
+TEST_P(StartTls, CanaryChangesAtEachStart) {
+    const std::string first = runTls(GetParam()).out;
+    const std::string second = runTls(GetParam()).out;
+
+    ASSERT_EQ(first.rfind("canary=", 0), 0u) << first;
+    EXPECT_NE(first, second);
+}
+
+TEST_P(StartTls, OverflowDetected) {
+    const ProgramResult result = runTls(GetParam(), {"prog", "smash"});
+
+    EXPECT_NE(result.err.find("stack smashing detected"), std::string::npos) << result.err;
+    EXPECT_EQ(result.status, FATAL_STACK_SMASH);
+}
+
+INSTANTIATE_TEST_SUITE_P(Start, StartTls, ::testing::Values("static", "static_pie", "pie", "none", "no_random"),
+[](const ::testing::TestParamInfo<const char *>& info)
+{
+    return std::string(info.param);
+});
+
+TEST(Start, TlsBlockFull) {
+    const ProgramResult result = runTls("full");
+
+    EXPECT_EQ(result.out.find('!'), std::string::npos) << result.out;
+    EXPECT_EQ(result.status, 42);
+}
+
+TEST(Start, TlsThatDoesNotFitIsFatal) {
+    for (const char* name: {"too_big", "too_aligned"}) {
+        const ProgramResult result = runTls(name);
+
+        EXPECT_EQ(result.out, "") << name; // main never called
+        EXPECT_NE(result.err.find("thread local storage setup failed"), std::string::npos) << result.err;
+        EXPECT_EQ(result.status, FATAL_TLS) << name;
     }
 }

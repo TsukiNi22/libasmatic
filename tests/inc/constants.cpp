@@ -8,7 +8,7 @@
  ╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝╚═╝  ╚═╝
 
 Edition:
-##  @date 26/12/2026 by @author Tsukini
+##  @date 28/12/2026 by @author Tsukini
 
 File Name:
 ##  @file constants.cpp
@@ -27,8 +27,10 @@ File Description:
 #include <sys/uio.h>
 #include <unistd.h>
 #include <climits>
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <elf.h>
 
 // xstyle: ignore-file CPP-NULL (INC(NULL) is the constant NULL of utils/define.inc, pasted by ##, never expanded)
 
@@ -52,6 +54,9 @@ extern "C" {
         INC(SYS_GETPID), INC(SYS_FORK), INC(SYS_EXECVE), INC(SYS_EXIT), INC(SYS_EXIT_GROUP), INC(SYS_WAIT4), INC(SYS_KILL), INC(SYS_ARCH_PRCTL),
         INC(SYS_NANOSLEEP), INC(SYS_CLOCK_GETTIME), INC(SYS_GETRANDOM),
         INC(CANARY_OFFSET), INC(ARCH_SET_GS), INC(ARCH_SET_FS), INC(ARCH_GET_FS), INC(ARCH_GET_GS),
+        INC(EHDR_OFFSET_ENTRY), INC(PHDR_PT_TLS), INC(PHDR_SIZE),
+        INC(PHDR_OFFSET_VADDR), INC(PHDR_OFFSET_FILESZ), INC(PHDR_OFFSET_MEMSZ), INC(PHDR_OFFSET_ALIGN),
+        INC(TLS_ALIGN), INC(TLS_SIZE), INC(TCB_SIZE), INC(TCB_SELF), INC(TCB_CANARY), INC(GOLDEN_RATIO64),
         INC(NATIVE_SIZE), INC(PAGE_SIZE), INC(STACK_ALIGN), INC(STACK_SLOT_SIZE), INC(STDIN_FILENO), INC(STDOUT_FILENO), INC(STDERR_FILENO),
         INC(PATH_MAX), INC(NAME_MAX), INC(PIPE_BUF), INC(IOV_MAX), INC(REG_ARGS_MAX),
         INC(BYTE_SIZE), INC(WORD_SIZE), INC(DWORD_SIZE), INC(QWORD_SIZE), INC(PTR_SIZE), INC(REG_SIZE),
@@ -156,6 +161,32 @@ TEST(SystemTlsInc, SameCodesAsTheKernel) {
     EXPECT_EQ(INC(ARCH_SET_FS), static_cast<uint64_t>(ARCH_SET_FS));
     EXPECT_EQ(INC(ARCH_GET_FS), static_cast<uint64_t>(ARCH_GET_FS));
     EXPECT_EQ(INC(ARCH_GET_GS), static_cast<uint64_t>(ARCH_GET_GS));
+}
+
+TEST(SystemTlsInc, SameLayoutAsElfH) {
+    EXPECT_EQ(INC(EHDR_OFFSET_ENTRY), offsetof(Elf64_Ehdr, e_entry));
+    EXPECT_EQ(INC(PHDR_PT_TLS), static_cast<uint64_t>(PT_TLS));
+    EXPECT_EQ(INC(PHDR_SIZE), sizeof(Elf64_Phdr));
+    EXPECT_EQ(INC(PHDR_OFFSET_VADDR), offsetof(Elf64_Phdr, p_vaddr));
+    EXPECT_EQ(INC(PHDR_OFFSET_FILESZ), offsetof(Elf64_Phdr, p_filesz));
+    EXPECT_EQ(INC(PHDR_OFFSET_MEMSZ), offsetof(Elf64_Phdr, p_memsz));
+    EXPECT_EQ(INC(PHDR_OFFSET_ALIGN), offsetof(Elf64_Phdr, p_align));
+}
+
+TEST(SystemTlsInc, BlockAndTcb) {
+    EXPECT_EQ(INC(TLS_ALIGN) & (INC(TLS_ALIGN) - 1), 0u);              // power of 2
+    EXPECT_EQ((INC(TLS_SIZE) - INC(TCB_SIZE)) % INC(TLS_ALIGN), 0u);   // fs aligned like the block
+    EXPECT_EQ(INC(TLS_SIZE) - INC(TCB_SIZE), 4032u);                   // limit used by the tls programs (tests/CMakeLists.txt)
+    EXPECT_EQ(INC(TCB_SELF), 0u);
+    EXPECT_EQ(INC(TCB_CANARY), INC(CANARY_OFFSET));
+    EXPECT_GE(INC(TCB_SIZE), INC(TCB_CANARY) + sizeof(uint64_t));      // the canary fits in the tcb
+}
+
+/* ------------------------------- utils/constant.inc ------------------------------- */
+
+TEST(UtilsConstantInc, GoldenRatio) {
+    EXPECT_EQ(INC(GOLDEN_RATIO64), 0x9E3779B97F4A7C15u);
+    EXPECT_EQ(INC(GOLDEN_RATIO64) & 1, 1u); // odd: no information lost by the multiplication
 }
 
 /* ------------------------------- system/call.inc ------------------------------- */
